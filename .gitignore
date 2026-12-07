@@ -1,0 +1,14 @@
+# Everything made from your game: NEVER commit or share it
+game_wiiu/
+*.wua
+*.wud
+*.wux
+*.rpx
+*.rpl
+keys.txt
+# Sources the setup downloads and builds
+tools/wiiu/tekken/
+tools/wiiu/h264bsd/
+# Built apps
+*.app/
+.DS_Store
