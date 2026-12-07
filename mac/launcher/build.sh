@@ -76,6 +76,45 @@ cp -c "$TTT2_SRC" "$MACOS_DIR/ttt2" 2>/dev/null || cp -f "$TTT2_SRC" "$MACOS_DIR
 chmod +x "$MACOS_DIR/ttt2"
 printf '%s' "$(stat -f '%m %z' "$TTT2_SRC") $TTT2_SRC" > "$RES_DIR/ttt2.src-stamp"
 
+# 2b. Carry the run-time libraries inside the app (Contents/Frameworks): the Vulkan loader, MoltenVK (Vulkan on Metal),
+#     shaderc and SDL3. ttt2 looks there first (rpath), so the game keeps running after the Vulkan SDK and Homebrew's
+#     sdl3 are removed (mac/cleanup_build.sh --all). All four allow this (Apache 2.0 / zlib licences).
+if [ -z "${VULKAN_SDK:-}" ]; then
+  VK_SETUP="$(ls -d "$HOME"/VulkanSDK/*/setup-env.sh 2>/dev/null | sort -V | tail -1 || true)"
+  # shellcheck disable=SC1090
+  [ -n "$VK_SETUP" ] && { set +u; source "$VK_SETUP" >/dev/null; set -u; }
+fi
+BREW_PREFIX="$( (command -v brew >/dev/null && brew --prefix) 2>/dev/null || true)"
+FW_DIR="$CONTENTS/Frameworks"
+mkdir -p "$FW_DIR"
+BUNDLED=1
+for dep in $(otool -L "$MACOS_DIR/ttt2" | awk 'NR>1 {print $1}' | grep -v -E '^(/usr/lib|/System)/'); do
+  leaf="$(basename "$dep")"
+  src=""
+  case "$dep" in
+    @rpath/*)
+      for d in "${VULKAN_SDK:-/nonexistent}/lib" "$BREW_PREFIX/opt/shaderc/lib" "$BREW_PREFIX/lib"; do
+        [ -f "$d/$leaf" ] && { src="$d/$leaf"; break; }
+      done ;;
+    *) src="$dep" ;;
+  esac
+  if [ -z "$src" ] || [ ! -f "$src" ]; then echo "WARNING: $dep not found; the app will need it installed" >&2; BUNDLED=0; continue; fi
+  cp -L "$src" "$FW_DIR/$leaf"
+  case "$dep" in @rpath/*) ;; *) install_name_tool -change "$dep" "@rpath/$leaf" "$MACOS_DIR/ttt2" ;; esac
+done
+MVK_JSON="${VULKAN_SDK:-/nonexistent}/share/vulkan/icd.d/MoltenVK_icd.json"
+if [ -f "$MVK_JSON" ] && [ -f "$VULKAN_SDK/lib/libMoltenVK.dylib" ]; then
+  cp -L "$VULKAN_SDK/lib/libMoltenVK.dylib" "$FW_DIR/libMoltenVK.dylib"
+  # The manifest goes to Resources (only code may sit in Frameworks, or the app cannot be signed).
+  sed -E 's#"library_path"[[:space:]]*:[[:space:]]*"[^"]*"#"library_path": "../Frameworks/libMoltenVK.dylib"#' "$MVK_JSON" > "$RES_DIR/MoltenVK_icd.json"
+else
+  echo "WARNING: MoltenVK not found; the app will need the Vulkan SDK installed" >&2; BUNDLED=0
+fi
+install_name_tool -add_rpath "@executable_path/../Frameworks" "$MACOS_DIR/ttt2" 2>/dev/null || true
+rm -f "$FW_DIR/.complete"
+[ "$BUNDLED" = 1 ] && touch "$RES_DIR/libs.complete" || rm -f "$RES_DIR/libs.complete"
+echo "Libraries in the app: $(ls "$FW_DIR" | grep -c dylib) ($(du -sh "$FW_DIR" | cut -f1))"
+
 # 3. Bake the repository root path into Contents/Resources/repo_root.txt.
 printf '%s\n' "$ROOT" > "$RES_DIR/repo_root.txt"
 
@@ -133,6 +172,7 @@ fi
 # 6. Clear quarantine, ad-hoc sign nested ttt2 first then the whole bundle last, and register with LaunchServices.
 xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
 if command -v codesign >/dev/null 2>&1; then
+  for lib in "$FW_DIR"/*.dylib; do [ -f "$lib" ] && codesign --force --sign - "$lib"; done
   codesign --force --sign - "$MACOS_DIR/ttt2"
   codesign --force --sign - "$APP"
 fi

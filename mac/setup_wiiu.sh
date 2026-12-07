@@ -32,8 +32,14 @@ command -v brew >/dev/null || die "Homebrew missing: see https://brew.sh"
 RAM_GB=$(( $(sysctl -n hw.memsize) / 1073741824 ))
 JOBS="${JOBS:-$(( RAM_GB / 3 > 1 ? RAM_GB / 3 : 1 ))}"
 echo "RAM ${RAM_GB} GB -> ${JOBS} parallel compile jobs (override with JOBS=n)"
-for f in cmake ninja sdl3 zstd pkg-config; do brew list --formula "$f" >/dev/null 2>&1 || brew install "$f"; done
-command -v python3 >/dev/null || brew install python
+# What this script installs is listed in game_wiiu/installed_by_setup.txt: mac/cleanup_build.sh removes exactly
+# that after the app is made (never tools that were on the Mac before).
+mkdir -p "$ROOT/game_wiiu"; INSTALLED="$ROOT/game_wiiu/installed_by_setup.txt"; touch "$INSTALLED"
+installed() { grep -qxF "$1" "$INSTALLED" || echo "$1" >> "$INSTALLED"; }
+for f in cmake ninja sdl3 zstd pkgconf; do
+  brew list --formula "$f" >/dev/null 2>&1 || { brew install "$f" && installed "brew:$f"; }
+done
+command -v python3 >/dev/null || { brew install python && installed "brew:python"; }
 cmake --version | head -1; ninja --version
 
 say "Vulkan SDK (MoltenVK, loader, shaderc)"
@@ -48,6 +54,7 @@ if [ -z "${VULKAN_SDK:-}" ]; then
     VKVER="$(basename "$VKAPP" .app | sed 's/[^0-9.]//g')"
     "$VKAPP/Contents/MacOS/$(basename "$VKAPP" .app)" --root "$HOME/VulkanSDK/${VKVER:-latest}" \
       --accept-licenses --default-answer --confirm-command install copy_only=1 || die "Vulkan SDK install failed"
+    installed "vulkansdk:$HOME/VulkanSDK/${VKVER:-latest}"
     VK_SETUP="$(ls -d "$HOME"/VulkanSDK/*/setup-env.sh 2>/dev/null | sort -V | tail -1 || true)"
   fi
   [ -n "$VK_SETUP" ] || die "Vulkan SDK not found"
@@ -60,7 +67,7 @@ echo "VULKAN_SDK=$VULKAN_SDK"
 # shaderc (GLSL -> SPIR-V at run time): the SDK's, else Homebrew's (its own include dir, so nothing else is shadowed)
 SHADERC_LIB="$VULKAN_SDK/lib/libshaderc_shared.dylib"; SHADERC_INC="$VULKAN_SDK/include"
 if [ ! -f "$SHADERC_LIB" ] || [ ! -f "$SHADERC_INC/shaderc/shaderc.h" ]; then
-  brew list --formula shaderc >/dev/null 2>&1 || brew install shaderc
+  brew list --formula shaderc >/dev/null 2>&1 || { brew install shaderc && installed "brew:shaderc"; }
   SHADERC_LIB="$(brew --prefix shaderc)/lib/libshaderc_shared.dylib"; SHADERC_INC="$(brew --prefix shaderc)/include"
 fi
 [ -f "$SHADERC_LIB" ] || die "shaderc not found"

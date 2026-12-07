@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 private let accent = Color(red: 0.36, green: 0.55, blue: 0.98)
 
 enum Stage: Int, CaseIterable {
-    case mac, vulkan, sources, tools, gameCode, program, app
+    case mac, vulkan, sources, tools, gameCode, program, app, cleanup
 
     var title: String {
         switch self {
@@ -21,6 +21,7 @@ enum Stage: Int, CaseIterable {
         case .gameCode: return "Translating the game's code"
         case .program: return "Compiling the game (the long step)"
         case .app: return "Making the app"
+        case .cleanup: return "Freeing space (build tools and files)"
         }
     }
 
@@ -198,13 +199,19 @@ final class InstallerModel: ObservableObject {
             self.stage = .app
             self.launch([launcher, self.destination.path], in: root) { [weak self] status in
                 guard let self else { return }
-                if status == 0 { self.finish(failure: nil) }
-                else { self.finish(failure: "Making the app failed (exit code \(status)).") }
+                guard status == 0 else { return self.finish(failure: "Making the app failed (exit code \(status)).") }
+                self.stage = .cleanup
+                let cleanup = root.appendingPathComponent("mac/cleanup_build.sh").path
+                let appPath = self.appURL.path
+                self.launch([cleanup, "--all"], in: root, extraEnv: ["NFS_APP": appPath]) { [weak self] _ in
+                    self?.finish(failure: nil)  // the game is built either way; a failed clean-up only leaves files behind
+                }
             }
         }
     }
 
-    private func launch(_ args: [String], in dir: URL, then: @escaping (Int32) -> Void) {
+    private func launch(_ args: [String], in dir: URL, extraEnv: [String: String] = [:],
+                        then: @escaping (Int32) -> Void) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/bash")
         p.arguments = args
@@ -212,6 +219,7 @@ final class InstallerModel: ObservableObject {
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:" + (env["PATH"] ?? "")
         env["HOMEBREW_NO_AUTO_UPDATE"] = "1"
+        for (k, v) in extraEnv { env[k] = v }
         p.environment = env
         let pipe = Pipe()
         p.standardOutput = pipe
@@ -413,6 +421,9 @@ struct InstallerView: View {
                         Spacer()
                         Button("Change\u{2026}") { model.chooseDestination() }
                     }
+                    Text("Afterwards it removes what only the build needed (about 3.5 GB): its files and the tools it installed, including the Vulkan SDK. The app keeps its own copies of the libraries the game needs. Tools you had before are left alone.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text("Takes 45 to 90 minutes on an M1 with 8 GB (less on newer Macs). The build downloads Apple's and LunarG's free tools (Vulkan SDK, about 2.6 GB; building accepts its licences) and installs cmake, ninja, SDL3 and zstd with Homebrew. Your game stays on this Mac.")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

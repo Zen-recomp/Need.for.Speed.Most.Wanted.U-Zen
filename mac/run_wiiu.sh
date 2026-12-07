@@ -21,6 +21,18 @@ case "$GAME" in -psn_*) GAME="" ;; esac
 [ -n "$GAME" ] || GAME="$GW/extracted/0005000010128800_v0"
 [ -e "$GAME" ] || { echo "game not found: $GAME" >&2; exit 1; }
 for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)" && break; done
+# The app (mac/launcher/build.sh) carries its own Vulkan loader, MoltenVK, shaderc and SDL3 in Contents/Frameworks:
+# use those, so the game runs even after the Vulkan SDK and Homebrew's sdl3 are removed.
+APP_FW=""
+case "${NFS_TTT2_BIN:-}" in
+  *.app/Contents/MacOS/*) APP_FW="$(dirname "$NFS_TTT2_BIN")/../Frameworks" ;;
+esac
+if [ -n "$APP_FW" ] && [ -f "$APP_FW/../Resources/MoltenVK_icd.json" ] && [ -f "$APP_FW/libvulkan.1.dylib" ]; then
+  APP_FW="$(cd "$APP_FW" && pwd)"
+  export VK_DRIVER_FILES="${VK_DRIVER_FILES:-$(cd "$APP_FW/../Resources" && pwd)/MoltenVK_icd.json}"
+  export DYLD_LIBRARY_PATH="$APP_FW${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+  VULKAN_SDK="${VULKAN_SDK:-none}"  # skip the SDK below
+fi
 if [ -z "${VULKAN_SDK:-}" ]; then
   VK_SETUP="$(ls -d "$HOME"/VulkanSDK/*/setup-env.sh 2>/dev/null | sort -V | tail -1 || true)"
   # shellcheck disable=SC1090
@@ -30,7 +42,7 @@ fi
 if [ -z "${VK_ICD_FILENAMES:-}${VK_DRIVER_FILES:-}" ] && [ -n "${VULKAN_SDK:-}" ] && [ -f "$VULKAN_SDK/share/vulkan/icd.d/MoltenVK_icd.json" ]; then
   export VK_DRIVER_FILES="$VULKAN_SDK/share/vulkan/icd.d/MoltenVK_icd.json"
 fi
-if [ -n "${VULKAN_SDK:-}" ]; then
+if [ -n "${VULKAN_SDK:-}" ] && [ "$VULKAN_SDK" != none ]; then
   export DYLD_LIBRARY_PATH="$VULKAN_SDK/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
 fi
 mkdir -p "$GW/save"
@@ -95,7 +107,7 @@ if [ "${MTL_HUD_ENABLED:-0}" = "1" ]; then
   if [ -s "$CACHE_DIR/pipelines.list" ] && [ ! -f "$HUD_MARK" ]; then
     osascript -e 'display notification "First start with the Metal HUD: preparing shaders once (about 1-2 minutes)." with title "NFS Most Wanted"' >/dev/null 2>&1 || true
     echo "Metal HUD: preparing shaders once (about 1-2 minutes)..."
-    if env -u TTT2_SHADER_THREADS "$BIN" --precompile; then
+    if (unset TTT2_SHADER_THREADS; "$BIN" --precompile); then
       mkdir -p "$CACHE_DIR" && touch "$HUD_MARK"
     else
       echo "(Metal HUD shader warm-up skipped)"
@@ -105,6 +117,6 @@ if [ "${MTL_HUD_ENABLED:-0}" = "1" ]; then
 fi
 if [ "${NFS_PRECOMPILE:-1}" != "0" ]; then
   echo "Preparing shaders used before on this Mac..."
-  env -u TTT2_SHADER_THREADS "$BIN" --precompile || echo "(shader preparation skipped)"
+  (unset TTT2_SHADER_THREADS; "$BIN" --precompile) || echo "(shader preparation skipped)"
 fi
 exec "$BIN" "$GAME"

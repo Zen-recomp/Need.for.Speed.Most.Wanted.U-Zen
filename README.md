@@ -74,21 +74,21 @@ its licences are accepted by building) and, with Homebrew, cmake, ninja, SDL3 an
 
 | What | Where |
 |---|---|
-| The app | `~/Applications/NFS Most Wanted.app` (or where you put it) |
+| The app | `~/Applications/NFS Most Wanted.app` (or where you put it). It carries the libraries the game needs: the Vulkan loader, MoltenVK (Vulkan on Metal), shaderc and SDL3 |
 | This folder | where you downloaded it: your saves (`game_wiiu/save`), settings and the game program (`tools/wiiu/tekken/build-mac/ttt2`) |
 | Your game file | the `.wua` or folder you chose: the game reads it every time it starts |
-| Vulkan SDK | `~/VulkanSDK` (MoltenVK, which turns the game's graphics into Metal) |
-| SDL3 | Homebrew's `sdl3` (controllers, sound, window) |
 
-**Only needed to build** (you can remove them once the game runs):
+**Only needed to build.** The installer removes these by itself when the build is done, about 3.5 GB
+(only what it installed: tools you had before are left alone):
 
-| What | How to remove |
+| What | Size |
 |---|---|
-| Build files: the translated C++ and the compiler's files (about 600 MB) | `mac/cleanup_build.sh` |
-| cmake, ninja, pkgconf, zstd (Homebrew) | `mac/cleanup_build.sh --tools` (keeps `sdl3`) |
-| Zen Installer.app | delete it from this folder; Install.command makes it again |
-| Apple's Command Line Tools | optional; other apps often use them, so most people keep them |
+| Build files: the translated C++ and the compiler's files | about 600 MB |
+| Homebrew's cmake, ninja, pkgconf, zstd and sdl3 | about 100 MB |
+| The Vulkan SDK in `~/VulkanSDK` | about 2.6 GB |
 
+To do the same by hand: `mac/cleanup_build.sh --all` (or without `--all` for the build files only).
+Apple's Command Line Tools and Homebrew itself stay: other apps often use them.
 To build again later (a new version, or after cleaning), run the installer again: it puts back
 whatever is missing.
 
@@ -156,8 +156,8 @@ mac/run_wiiu.sh                              # or play straight from the Termina
 ```
 
 `setup_wiiu.sh` skips steps already done, so running it again is quick. Everything made from your
-game (`game_wiiu/`, `tools/wiiu/tekken/`) is git-ignored: never commit it. `mac/cleanup_build.sh`
-removes the build files afterwards.
+game (`game_wiiu/`, `tools/wiiu/tekken/`) is git-ignored: never commit it. `mac/cleanup_build.sh --all`
+removes the build files and tools afterwards (then play from the app, which carries its own libraries).
 
 ## How it works
 
