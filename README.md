@@ -28,12 +28,30 @@ edges, and please report what you find in the issues.
 
 ## Quick start
 
-1. Download this repository (**Code → Download ZIP**, then unzip it) or `git clone` it.
-2. Double-click **Install.command**. The first time, macOS may refuse it: right-click it, choose
-   **Open**, then **Open** again. It builds the **Zen Installer** app from the source in this
-   folder and opens it. If Apple's Command Line Tools are missing, a window offers to install them:
-   click Install, then double-click Install.command again.
-3. In Zen Installer:
+1. Open **Terminal** (`Cmd+Space`, type `Terminal`, press Return), paste this line and press Return:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/Zen-recomp/Need.for.Speed.Most.Wanted.U-Zen/main/quick-install.sh | bash
+   ```
+
+   It installs Apple's Command Line Tools and [Homebrew](https://brew.sh) if they are missing (both
+   ask you first; Homebrew asks for your Mac password), downloads this project to
+   `~/Need.for.Speed.Most.Wanted.U-Zen`, and opens the **Zen Installer**.
+
+   Add the path to your game at the end and the installer opens with it already picked:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/Zen-recomp/Need.for.Speed.Most.Wanted.U-Zen/main/quick-install.sh | bash -s -- ~/Downloads/nfsmwu.wua
+   ```
+
+   <details><summary>Without Terminal</summary>
+
+   Download this repository (**Code → Download ZIP**, then unzip it) and double-click
+   **Install.command**. The first time, macOS may refuse it: right-click it, choose **Open**, then
+   **Open** again. It builds the Zen Installer from the source in that folder and opens it.
+   </details>
+
+2. In Zen Installer:
    - **This Mac:** everything should be ticked. If Homebrew is missing, click **Copy command**,
      paste it in the Terminal window that opens, press Return, then come back and click
      **Check again**.
@@ -41,10 +59,11 @@ edges, and please report what you find in the issues.
      extracted game folder.
    - Click **Build NFS Most Wanted**. It takes 45 to 90 minutes on an M1 with 8 GB, less on newer
      Macs. Keep the Mac plugged in; it does not sleep while the build runs.
-4. When it says Done, click **Open Game**. **NFS Most Wanted** is now in `~/Applications`
+3. When it says Done, click **Open Game**. **NFS Most Wanted** is now in `~/Applications`
    (or the folder you chose). Pick your settings in the launcher and click **Play**.
 
-Keep the downloaded folder where it is: the app runs the game from it.
+Keep the downloaded folder where it is: the app runs the game from it. To update, run the same line
+again.
 
 If the build stops, the installer shows why; the whole log is in `~/Library/Logs/Zen Installer.log`.
 Please attach it when you open an issue.
@@ -52,8 +71,7 @@ Please attach it when you open an issue.
 ## What you need
 
 - **A Mac with Apple silicon** (M1 or newer), macOS 13 or newer, about 8 GB free.
-- **Apple's Command Line Tools** (`xcode-select --install`; the installer offers it).
-- **[Homebrew](https://brew.sh)** (the installer shows the one command to paste in Terminal).
+- **Apple's Command Line Tools** and **[Homebrew](https://brew.sh)** (the one-line install puts them in if missing).
 - **Your own Need for Speed: Most Wanted U**, as a **`.wua`** file or as an **extracted folder**
   (with `code`, `content` and `meta`). The tested version:
 
