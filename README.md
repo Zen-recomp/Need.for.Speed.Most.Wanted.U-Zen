@@ -28,6 +28,9 @@ edges, and please report what you find in the issues.
 
 ## Quick start
 
+**You need your game as a `.wua` file.** Have a `.wux` and a key instead? Convert them first:
+see [Getting your game file](#getting-your-game-file).
+
 1. Open **Terminal** (`Cmd+Space`, type `Terminal`, press Return), paste this line and press Return:
 
    ```sh
@@ -72,8 +75,10 @@ Please attach it when you open an issue.
 
 - **A Mac with Apple silicon** (M1 or newer), macOS 13 or newer, about 8 GB free.
 - **Apple's Command Line Tools** and **[Homebrew](https://brew.sh)** (the one-line install puts them in if missing).
-- **Your own Need for Speed: Most Wanted U**, as a **`.wua`** file or as an **extracted folder**
-  (with `code`, `content` and `meta`). The tested version:
+- **Your own Need for Speed: Most Wanted U as a `.wua` file.** The installer takes a `.wua`
+  (or a decrypted Dumpling folder with `code`, `content` and `meta`). It does **not** take `.wux`,
+  `.wud`, NUS files or key files: convert those to `.wua` first, see
+  [Getting your game file](#getting-your-game-file). The tested version:
 
   | | |
   |---|---|
@@ -112,16 +117,38 @@ whatever is missing.
 
 ## Getting your game file
 
+> [!IMPORTANT]
+> **The installer needs a `.wua` file.** A `.wua` is already decrypted, so it needs no keys.
+> If you have a `.wux` or `.wud` disc image and a key file, convert them to `.wua` in Cemu first
+> (below). The installer cannot open `.wux`, `.wud`, NUS files or keys.
+
 You need a copy you made yourself from a game you own. This project never links to downloads.
 
-- **From your Wii U console:** dump the disc or the installed game with
-  [Dumpling](https://github.com/emiyl/dumpling) on your own Wii U. That gives a folder with `code`,
-  `content` and `meta`, which the installer takes as it is.
-- **From Cemu:** if the game is installed in Cemu, use **Tools → Title Manager**, right-click the
-  game and **Convert to compressed Wii U archive (.wua)**.
-- **Encrypted dumps** (`.wud`, `.wux`, or NUS files with a title key): these need your console's
-  keys, which this project cannot include. Open them in Cemu with your own `keys.txt` and convert
-  them to `.wua` as above. A `.wua` needs no keys.
+**Already have a `.wua`?** You're done: pick it in the Zen Installer.
+
+**Have a `.wux` (or `.wud`) and a key file?** Turn them into a `.wua` with
+[Cemu](https://cemu.info) (free, for Mac, Windows and Linux). It only has to be done once:
+
+1. Install and open Cemu.
+2. **Add your key.** Open Cemu's `keys.txt` (on a Mac in `~/Library/Application Support/Cemu/`,
+   on Windows in Cemu's folder) and paste your key on a line of its own: 32 letters and numbers.
+   If your key file shows unreadable characters instead, get the text form in Terminal with
+   `xxd -p game.key`.
+3. **Add your game.** Put the `.wux` in a folder, then in Cemu go to **Options → General settings →
+   Game paths**, add that folder and close the settings. The game appears in Cemu's list.
+4. **Convert it.** Open **Tools → Title Manager**, right-click Need for Speed: Most Wanted U and
+   choose **Convert to compressed Wii U archive (.wua)**. Save the file, for example as
+   `~/Downloads/nfsmwu.wua`.
+5. Pick that `.wua` in the Zen Installer, or put it at the end of the install line:
+   `... quick-install.sh | bash -s -- ~/Downloads/nfsmwu.wua`
+
+After that the `.wux` and the key are no longer needed for this port.
+
+**Game already installed in Cemu?** Do step 4 only.
+
+**Dumping it from your own Wii U?** [Dumpling](https://github.com/emiyl/dumpling) saves the game
+decrypted, as a folder with `code`, `content` and `meta`. The installer takes that folder as it is,
+or convert it to `.wua` in Cemu as above.
 
 ## What you get
 
