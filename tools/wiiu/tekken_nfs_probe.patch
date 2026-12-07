@@ -968,7 +968,7 @@ index 3226c21..23e8cce 100644
      kNop = 0x10,
      kSetPredication = 0x20,
 diff --git a/runtime/src/gpu/vulkan/context.cpp b/runtime/src/gpu/vulkan/context.cpp
-index 4eb68b0..f0942eb 100644
+index 4eb68b0..89c4da8 100644
 --- a/runtime/src/gpu/vulkan/context.cpp
 +++ b/runtime/src/gpu/vulkan/context.cpp
 @@ -1,5 +1,9 @@
@@ -981,7 +981,7 @@ index 4eb68b0..f0942eb 100644
  #include "cafe/layout.h"
  #include "cafe/runtime.h"
  
-@@ -66,6 +70,9 @@ void Context::init(const std::vector<const char*>& instance_extensions) {
+@@ -66,15 +70,19 @@ void Context::init(const std::vector<const char*>& instance_extensions) {
              })) {
              extensions.push_back(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME);
          }
@@ -990,8 +990,11 @@ index 4eb68b0..f0942eb 100644
 +        if (portability_enumeration) extensions.push_back("VK_KHR_portability_enumeration");
      }
      VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
-     app.pApplicationName = "Tekken Tag Tournament 2";
-@@ -75,6 +82,7 @@ void Context::init(const std::vector<const char*>& instance_extensions) {
+-    app.pApplicationName = "Tekken Tag Tournament 2";
++    app.pApplicationName = "Need for Speed Most Wanted U";
+     app.pEngineName = "ttt2";
+     app.apiVersion = VK_API_VERSION_1_3;
+     VkInstanceCreateInfo ici{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
      ici.pApplicationInfo = &app;
      ici.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
      ici.ppEnabledExtensionNames = extensions.data();
@@ -7561,7 +7564,7 @@ index 0425c46..1919ac8 100644
      uint32_t constant_bank_extent[16] = {}; // bytes of each read from its start (UINT32_MAX: any, relative index)
      uint32_t buffer_mask = 0;        // buffer resources fetched from (VTX_FETCH in TEX clauses)
 diff --git a/runtime/src/main.cpp b/runtime/src/main.cpp
-index 13e93e3..2ef6734 100644
+index 13e93e3..4b9c806 100644
 --- a/runtime/src/main.cpp
 +++ b/runtime/src/main.cpp
 @@ -11,13 +11,25 @@
@@ -7636,6 +7639,15 @@ index 13e93e3..2ef6734 100644
      const auto run = [&] {
          return os::run_main_thread(image.entry_point, 1, guest_argv, image.stack_size, image.sda_base,
                                     image.sda2_base);
+@@ -154,7 +174,7 @@ int main(int argc, char** argv) {
+     // The window's event loop needs the process's main thread; the title
+     // runs beside it. TTT2_GPU=null runs headless.
+     const char* gpu = std::getenv("TTT2_GPU");
+-    const bool headless = (gpu && std::strcmp(gpu, "null") == 0) || !host::open_window("Tekken Tag Tournament 2");
++    const bool headless = (gpu && std::strcmp(gpu, "null") == 0) || !host::open_window("Need for Speed Most Wanted U");
+     if (!headless) {
+         std::vector<uint8_t> icon;
+         uint32_t width = 0, height = 0;
 @@ -170,7 +190,11 @@ int main(int argc, char** argv) {
          result = run();
          finished = true;
