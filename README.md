@@ -13,6 +13,19 @@ MoltenVK (Metal), with MetalFX upscaling, and a launcher holds all of the port's
 tested on one Mac only, an M1 MacBook Air with 8 GB (see [Limitations](#limitations)). Expect rough
 edges, and please report what you find in the issues.
 
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/installer.png" alt="Zen Installer: checks the Mac, takes your .wua and builds the game"></td>
+    <td width="33%"><img src="docs/images/launcher-graphics.png" alt="The launcher: graphics, display and performance settings"></td>
+    <td width="33%"><img src="docs/images/launcher-controls.png" alt="The launcher: controller and keyboard settings"></td>
+  </tr>
+  <tr>
+    <td><sub>The Zen Installer builds the game from your own copy.</sub></td>
+    <td><sub>The launcher: graphics, MetalFX, picture shape, frame rate.</sub></td>
+    <td><sub>Controllers and keyboard, both remappable.</sub></td>
+  </tr>
+</table>
+
 - [Quick start](#quick-start)
 - [What you need](#what-you-need)
 - [What stays on your Mac](#what-stays-on-your-mac)
