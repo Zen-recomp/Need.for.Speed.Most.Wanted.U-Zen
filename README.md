@@ -221,8 +221,7 @@ the content) so it can be removed.
 This project's own code is under the MIT License (`LICENSE`). Third-party code keeps its own
 licence: see `LICENSES/` and `tools/wiiu/aften/COPYING`.
 
-No Electronic Arts or Nintendo code, data or keys are in this repository. What you build from your
-own copy is for you alone: don't share your game files, the generated code or the built app.
+No Electronic Arts or Nintendo code, data or keys are in this repository.
 
 Need for Speed and Need for Speed: Most Wanted are trademarks of Electronic Arts Inc. Wii U is a
 trademark of Nintendo. This project is not affiliated with or endorsed by Electronic Arts,
