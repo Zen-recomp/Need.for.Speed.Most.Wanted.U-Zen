@@ -116,7 +116,6 @@ You need a copy you made yourself from a game you own. This project never links 
 | **Controls** | Xbox, PlayStation (DualShock 4, DualSense) and other controllers macOS supports, with Xbox/PlayStation or Wii U button layout and analog throttle and brake; keyboard; both remappable |
 | **Sound** | stereo (default) or 5.1 PCM; **Dolby Digital 5.1 (experimental)** for a TV or soundbar over HDMI |
 | **Saves** | the launcher's **Saves** menu: back up, restore a backup, show backups, start a **new game** (the game itself has no way to wipe its progress). Backups go to `~/Documents/NFS Most Wanted Saves` |
-| **Player name** | Zen (set `NFS_PLAYER_NAME` to change it) |
 | **Extras** | Metal performance HUD (fps, frame time, GPU), VSync, one or several CPU cores for the game |
 
 ## Limitations
@@ -188,15 +187,6 @@ or share builds with friends, the same rules apply to you.
 | **The generated C++** (`game_wiiu/gen/`) | a mechanical translation of the game's code is still the game's code |
 | **The compiled game** (`ttt2`, `NFS Most Wanted.app` after a build) | compiled game code |
 | Shader and pipeline caches, saves, memory dumps, GPU captures, and logs with game memory | game data |
-
-**When working on the code:**
-
-- Work only from your own analysis of your own copy of the game.
-- Don't commit anything made from the game, even for a moment: git history is permanent.
-- Function addresses, hook names and our own notes are fine. Code pasted from a disassembly or from
-  the generated C++ is not.
-- Before you publish, run `tools/release/scan_release.sh` on your checkout and look at what you are
-  about to share.
 
 If you find game content in this repository or in a fork, please open an issue (without attaching
 the content) so it can be removed.
