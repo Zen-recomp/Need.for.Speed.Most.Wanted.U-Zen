@@ -265,4 +265,4 @@ Criterion Games, Nintendo or Apple.
 **Rights holders:** to have anything here taken down, open an issue. It will be taken down on
 request, without dispute.
 
-<sub>Made with the help of Claude Code.</sub>
+<sub>Made with the help of Claude Code and Gemini Neon (in Antigravity).</sub>
