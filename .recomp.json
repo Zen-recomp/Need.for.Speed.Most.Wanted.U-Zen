@@ -1,0 +1,25 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Need for Speed: Most Wanted U",
+  "system": "Wii U",
+  "type": "recomp",
+  "original": {
+    "region": "USA",
+    "revision": "v0 (base game, no update)",
+    "serial": "WUP-P-ANSE",
+    "sha1": "332a6b0f39a5d3f392139009775fb8b0764e151d"
+  },
+  "project": "Zen Recomp",
+  "status": "playable",
+  "targets": ["macOS"],
+  "toolchain": "Golden-Fist-Launcher",
+  "approach": "Static recompilation of Hawaii.rpx to C++, built on the user's Mac; Vulkan on MoltenVK (Metal) with MetalFX upscaling",
+  "maintainers": [{ "name": "Zen-recomp", "link": "https://github.com/Zen-recomp" }],
+  "help": [
+    "Testing on faster Macs (M-Pro, M-Max, Macs with a fan)",
+    "60 fps (MetalFX frame interpolation)",
+    "Other releases and updates (Europe, Japan)"
+  ],
+  "tags": ["apple-silicon", "metalfx", "byo-game"],
+  "notes": "Beta. Open world, races and saves at the game's own 30 fps on an M1 MacBook Air. One-line Terminal install builds it from your own .wua. 60 fps and Dolby Digital 5.1 are experimental. Offline only, no GamePad screen. The sha1 is of code/Hawaii.rpx."
+}
