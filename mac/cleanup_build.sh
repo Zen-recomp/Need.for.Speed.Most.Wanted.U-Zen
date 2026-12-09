@@ -39,7 +39,8 @@ remove_brew() {  # remove_brew name: only if the setup installed it; drop it fro
   grep -vxF "brew:$1" "$LIST" > "$LIST.tmp" || true; mv "$LIST.tmp" "$LIST"
 }
 # Build tools: never needed to play.
-for f in cmake ninja pkgconf zstd python vulkan-headers spirv-cross; do  # (spirv-cross: Homebrew's, before 2026-12-10) grep -qxF "brew:$f" "$LIST" && remove_brew "$f"; done
+# (spirv-cross: Homebrew's, on Macs set up on 2026-12-09)
+for f in cmake ninja pkgconf zstd python vulkan-headers spirv-cross; do grep -qxF "brew:$f" "$LIST" && remove_brew "$f"; done
 
 # Run-time libraries: only once the app has its own copies of every library its game needs.
 APP="${NFS_APP:-}"

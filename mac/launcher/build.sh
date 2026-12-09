@@ -84,6 +84,8 @@ if [ -z "${VULKAN_SDK:-}" ]; then
   # shellcheck disable=SC1090
   [ -n "$VK_SETUP" ] && { set +u; source "$VK_SETUP" >/dev/null; set -u; }
 fi
+# non-interactive shells (ssh, the installer) do not load the Homebrew PATH
+for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)" && break; done
 BREW_PREFIX="$( (command -v brew >/dev/null && brew --prefix) 2>/dev/null || true)"
 FW_DIR="$CONTENTS/Frameworks"
 mkdir -p "$FW_DIR"
