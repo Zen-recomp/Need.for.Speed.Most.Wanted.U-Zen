@@ -10,7 +10,8 @@ launcher holds all of the port's options.
 > **This repository contains no part of the game.** You build it on your own Mac from your own
 > copy of Need for Speed: Most Wanted U. Nothing it builds is meant to be shared.
 
-**Beta.** It boots, races, saves and plays the open world at the game's own 30 fps. It was made and
+**Beta.** It boots, races, saves and plays the open world at the game's own 30 fps, or 60 fps with frame
+generation on macOS 26. It was made and
 tested on one Mac only, an M1 MacBook Air with 8 GB (see [Limitations](#limitations)). Expect rough
 edges, and please report what you find in the issues.
 
@@ -27,6 +28,8 @@ edges, and please report what you find in the issues.
   </tr>
 </table>
 
+- [What's new](#whats-new)
+- [Updating from the first beta](#updating-from-the-first-beta)
 - [Quick start](#quick-start)
 - [What you need](#what-you-need)
 - [What stays on your Mac](#what-stays-on-your-mac)
@@ -39,6 +42,36 @@ edges, and please report what you find in the issues.
 - [Keeping it clean: rules for forks and downstream releases](#keeping-it-clean-rules-for-forks-and-downstream-releases)
 - [Credits](#credits)
 - [License and legal](#license-and-legal)
+
+## What's new
+
+**December 2026: native Metal renderer and 60 fps**
+
+- **Native Metal renderer.** The game no longer goes through Vulkan/MoltenVK: it has its own Metal
+  renderer, so frames come out steadier and cost the GPU much less. It is used at 30 and 60 fps.
+- **60 fps on macOS 26 or later.** The game runs at its own 30 fps and MetalFX frame generation adds a
+  frame between each pair. Tested by driving on an M1 MacBook Air at 1920x1200 (16:10): steady 60.
+  On older macOS, 60 fps mode plays at 30.
+- **Lighter on the GPU.** The Wii U GamePad's second screen, which nobody sees, is no longer drawn,
+  and car reflections update every other frame. That saves about 2 ms a frame and some heat.
+- FXAA, sharpening, zoom-fill and VSync all work with the new renderer.
+- **Fixes from your reports:**
+  - The launcher builds with Apple's Command Line Tools alone (no Xcode needed).
+  - A `.wua` that also holds update v32 no longer stops on a checksum error: the port uses the base
+    game.
+  - The rare multi-core crash ("PM4 packet ... runs past the end") is not solved yet. If you hit it,
+    choose **Advanced → Game CPU threads → One core (most stable)** in the launcher.
+
+## Updating from the first beta
+
+Running the install line again updates in place and keeps your save. If anything misbehaves after
+that, do a clean install:
+
+1. In the launcher, open **Saves** and click **Back up now**. The backup goes to
+   `~/Documents/NFS Most Wanted Saves`. Do this first: the save lives inside the project folder.
+2. Delete the `~/Need.for.Speed.Most.Wanted.U-Zen` folder and the **NFS Most Wanted** app.
+3. Run the install line from [Quick start](#quick-start) again.
+4. In the new launcher, open **Saves**, click **Restore a backup…** and pick the backup.
 
 ## Quick start
 
