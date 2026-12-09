@@ -7,8 +7,8 @@
 #   1. checks the Mac (arm64, Xcode CLT, Homebrew) and installs cmake/ninja/sdl3/zstd/pkg-config if missing
 #   2. finds the LunarG Vulkan SDK in ~/VulkanSDK (MoltenVK + Vulkan loader + shaderc); set VULKAN_SDK_ZIP=<file>
 #      to install it from a zip copied from another machine (the Mac's own download was very slow last time)
-#   3. clones the Tekken TT2 Wii U runtime (Golden-Fist-Launcher, MIT) at the pinned commit and applies
-#      tools/wiiu/tekken_nfs_probe.patch; clones h264bsd (Apache 2.0) at the pinned commit
+#   3. clones this port's Wii U runtime (a fork of Golden-Fist-Launcher, MIT: github.com/Zen-recomp/nfs-mw-u-runtime)
+#      at the commit in tools/wiiu/runtime_commit.txt; clones h264bsd (Apache 2.0) at the pinned commit
 #   4. builds the recompiler, pulls code/Hawaii.rpx out of the .wua, translates it to C++ (stays on this Mac)
 #   5. builds the game program: tools/wiiu/tekken/build-mac/ttt2
 # Then play with mac/run_wiiu.sh. Game files and generated code never leave this machine (git-ignored).
@@ -73,28 +73,25 @@ fi
 [ -f "$SHADERC_LIB" ] || die "shaderc not found"
 echo "shaderc: $SHADERC_LIB"
 
-say "Sources: Wii U runtime (pinned) + NFS patch, h264bsd (pinned)"
-TEKKEN_COMMIT="$(tr -d '\r\n' < "$W/tekken_base_commit.txt")"
+say "Sources: Wii U runtime (pinned), h264bsd (pinned)"
+RUNTIME_REPO="https://github.com/Zen-recomp/nfs-mw-u-runtime.git"
+RUNTIME_COMMIT="$(tr -d '\r\n' < "$W/runtime_commit.txt")"
 H264_COMMIT="$(tr -d '\r\n' < "$W/h264bsd_commit.txt")"
 if [ ! -d "$W/tekken/.git" ]; then
-  git clone https://github.com/Petexy/Golden-Fist-Launcher.git "$W/tekken"
-  git -C "$W/tekken" checkout -q "$TEKKEN_COMMIT"
-  git -C "$W/tekken" apply --ignore-whitespace "$W/tekken_nfs_probe.patch"
-  echo "patched $TEKKEN_COMMIT"
-  FRESH_TEKKEN=1
+  git clone "$RUNTIME_REPO" "$W/tekken"
+  git -C "$W/tekken" checkout -q "$RUNTIME_COMMIT"
+  echo "runtime $RUNTIME_COMMIT"
+elif [ "$(git -C "$W/tekken" rev-parse HEAD 2>/dev/null)" != "$RUNTIME_COMMIT" ]; then
+  # An update, or an install from before the fork (upstream + a patch file): move to the pinned commit. The build
+  # folder and the third-party sources stay, so only the changed runtime files are rebuilt.
+  echo "runtime: moving to $RUNTIME_COMMIT"
+  git -C "$W/tekken" remote set-url origin "$RUNTIME_REPO"
+  git -C "$W/tekken" fetch -q origin
+  git -C "$W/tekken" checkout -q -f "$RUNTIME_COMMIT"
+  git -C "$W/tekken" clean -fdq -e build-mac -e third_party
 else
-  echo "tools/wiiu/tekken exists"
+  echo "runtime $RUNTIME_COMMIT"
 fi
-# A newer patch (after a quick-install update): back to the pinned commit and apply it again. The build folder and
-# the third-party sources stay, so only the changed runtime files are rebuilt.
-PATCH_SUM="$(shasum -a 256 "$W/tekken_nfs_probe.patch" | cut -d' ' -f1)"
-if [ -z "${FRESH_TEKKEN:-}" ] && [ "$(cat "$W/tekken/.nfs_patch_sha" 2>/dev/null)" != "$PATCH_SUM" ]; then
-  echo "the NFS patch changed: re-applying it"
-  git -C "$W/tekken" checkout -q -f "$TEKKEN_COMMIT"
-  git -C "$W/tekken" clean -fdq -e build-mac -e third_party -e .nfs_patch_sha
-  git -C "$W/tekken" apply --ignore-whitespace "$W/tekken_nfs_probe.patch"
-fi
-echo "$PATCH_SUM" > "$W/tekken/.nfs_patch_sha"
 [ -d "$W/tekken/third_party/ZArchive" ] || (cd "$W/tekken" && python3 tools/setup_deps.py)
 if [ ! -d "$W/h264bsd/.git" ]; then
   git clone https://github.com/oneam/h264bsd.git "$W/h264bsd"

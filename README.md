@@ -56,11 +56,18 @@ edges, and please report what you find in the issues.
 - **Lighter on the GPU.** The Wii U GamePad's second screen, which nobody sees, is no longer drawn,
   and car reflections update every other frame. That saves about 2 ms a frame and some heat.
 - FXAA, sharpening, zoom-fill and VSync all work with the new renderer.
+- **The engine code is now a normal repository:** the port's changes to the Wii U runtime moved
+  from one 16,000-line patch file into
+  [Zen-recomp/nfs-mw-u-runtime](https://github.com/Zen-recomp/nfs-mw-u-runtime), a fork of
+  Golden-Fist-Launcher with one commit per area (the Metal renderer, Cafe OS, GX2, audio, input,
+  camera hooks). Updating an existing install rebuilds the game once (about 15 to 30 minutes on an M1).
 - **True 60 and True 120 (experimental):** **Frame rate → True 60 fps** runs the game itself at 60
   instead of 30: its 1/30 s step becomes 1/60 (as in the PC version of the game) and it shows a frame
   every display refresh. On an M1 MacBook Air at 1280x720 (render scale 1x): 58-60 real frames/s while
   driving, with game speed and car physics unchanged (the same acceleration, second by second, as at
-  30). When a Mac cannot keep 60 the game slows down slightly (about 3% at 51-57 frames/s).
+  30). Use render scale 1x on M1/M2 Airs. On a longer drive the Air's CPU cannot keep simulating 60
+  game frames a second: after about 2 minutes it settles at about 45 frames/s, at full game speed.
+  Pro/Max chips should hold 60.
   **True 120 fps** adds MetalFX frame generation on top (macOS 26 or later): 120 frames shown, for
   120 Hz screens on Pro/Max chips. On an M1 Air it overloads the GPU (about 42 real frames/s), and a
   60 Hz screen cannot show 120. Not yet play-tested: please report anything that looks too fast or slow
@@ -276,12 +283,14 @@ removes the build files and tools afterwards (then play from the app, which carr
 
 ## How it works
 
-- `mac/setup_wiiu.sh` clones the open-source
-  [Golden-Fist-Launcher](https://github.com/Petexy/Golden-Fist-Launcher) Wii U static recompiler
-  and runtime at a pinned commit (`tools/wiiu/tekken_base_commit.txt`) and applies this port's
-  changes, `tools/wiiu/tekken_nfs_probe.patch`. It reads `code/Hawaii.rpx` from your copy,
+- `mac/setup_wiiu.sh` clones
+  [nfs-mw-u-runtime](https://github.com/Zen-recomp/nfs-mw-u-runtime), this port's fork of the
+  open-source [Golden-Fist-Launcher](https://github.com/Petexy/Golden-Fist-Launcher) Wii U static
+  recompiler and runtime, at a pinned commit (`tools/wiiu/runtime_commit.txt`). **All the port's
+  engine code lives there, one commit per area** (Cafe OS, GX2, the Metal renderer, audio, input,
+  camera hooks), so it can be read and reviewed on GitHub. It reads `code/Hawaii.rpx` from your copy,
   translates its PowerPC code to C++ on your Mac (about 370 MB) and compiles the game.
-- The patch adds what Need for Speed needs: Cafe OS services, the GX2 graphics paths it uses, a native
+- The fork adds what Need for Speed needs: Cafe OS services, the GX2 graphics paths it uses, a native
   Metal renderer (the Wii U's GPU commands drawn straight with Metal, shaders translated with
   SPIRV-Cross), H.264 movies ([h264bsd](https://github.com/oneam/h264bsd)), audio, MetalFX upscaling
   and frame generation, widescreen, input

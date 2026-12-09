@@ -21,6 +21,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 This license covers this project's own code (the scripts, the launcher, the
-installer and the changes in tools/wiiu/tekken_nfs_probe.patch). It gives no
+installer and this port's commits in github.com/Zen-recomp/nfs-mw-u-runtime). It gives no
 rights to Electronic Arts' or Nintendo's work. Third-party code keeps its own
 license: see LICENSES/ and tools/wiiu/aften/COPYING.
