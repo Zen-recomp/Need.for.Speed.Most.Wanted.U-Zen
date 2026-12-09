@@ -54,20 +54,26 @@ export TTT2_SCALE="${TTT2_SCALE:-1}"
 # three guest locks (one per Cafe core, see below), TBDR barrier/clear savings.
 export TTT2_FULLSCREEN="${TTT2_FULLSCREEN:-1}"
 export NFS_FILL="${NFS_FILL:-0}"  # 0 = 16:9 with bars, 1 = stretch, 2 = zoom-fill
-# The game's own 30 fps, no in-between frames: on the M1 the interpolation replays cost the command processor
-# and paced frames 4-60 ms apart (game 24 fps); TTT2_FPS=30 measured solid 30, frames 26-44 ms apart.
+# The game's own 30 fps (60 fps: see below).
 export TTT2_FPS="${TTT2_FPS:-30}"
-# 60 fps (the launcher's "60 fps" = TTT2_FPS=120) on macOS 26 or later: the native Metal renderer (no MoltenVK) with
-# MetalFX frame interpolation, one generated frame between the game's own 30 (2026-12-09, M1 Air: 1280x720 and
-# 1920x1200 16:10 both measured 30 real + 30 generated frames/s, 95-100% of frames 16.7 ms apart, HUD kept sharp).
-# Generation runs at about 1280 pixels wide whatever the render scale (full size at 1920x1200 = 33 ms GPU on the M1).
-# TTT2_GPU=vulkan keeps the old path; NFS_INTERP_SCALE=0.5..1 sets the generation size.
+# The native Metal renderer (no MoltenVK) draws the game at 30 and 60 fps. 60 fps (the launcher's "60 fps",
+# TTT2_FPS=120) adds MetalFX frame interpolation on macOS 26 or later: one generated frame between the game's own
+# 30 (2026-12-09, M1 Air: 1280x720 and 1920x1200 16:10 both measured 30 real + 30 generated frames/s, 95-100% of
+# frames 16.7 ms apart, HUD kept sharp). Generation runs at about 1280 pixels wide whatever the render scale (full
+# size at 1920x1200 = 33 ms GPU on the M1). Older macOS has no frame interpolation: 60 fps falls back to 30.
+# NFS_INTERP_SCALE=0.5..1 sets the generation size. (TTT2_GPU=vulkan: the old MoltenVK renderer, unsupported.)
+export TTT2_GPU="${TTT2_GPU:-metal}"
 MACOS_MAJOR="$(sw_vers -productVersion 2>/dev/null | cut -d. -f1)"
-if [ "$TTT2_FPS" = 120 ] && [ -z "${TTT2_GPU:-}" ] && [ "${MACOS_MAJOR:-0}" -ge 26 ] 2>/dev/null; then
-  export TTT2_GPU=metal TTT2_FPS=30 NFS_METALFX_INTERP=1 NFS_METAL_PRESENT_THREAD=1 NFS_METALFX_PRESET=off
-  case "$TTT2_SCALE" in 1) NFS_INTERP_DEFAULT=1 ;; 1.5) NFS_INTERP_DEFAULT=0.67 ;; *) NFS_INTERP_DEFAULT=0.5 ;; esac
-  export NFS_INTERP_SCALE="${NFS_INTERP_SCALE:-$NFS_INTERP_DEFAULT}"
-  echo "60 fps: native Metal renderer + MetalFX frame interpolation (render scale $TTT2_SCALE, generation x$NFS_INTERP_SCALE)"
+if [ "$TTT2_FPS" = 120 ] && [ "$TTT2_GPU" = metal ]; then
+  export TTT2_FPS=30
+  if [ "${MACOS_MAJOR:-0}" -ge 26 ] 2>/dev/null; then
+    export NFS_METALFX_INTERP=1 NFS_METAL_PRESENT_THREAD=1 NFS_METALFX_PRESET=off
+    case "$TTT2_SCALE" in 1) NFS_INTERP_DEFAULT=1 ;; 1.5) NFS_INTERP_DEFAULT=0.67 ;; *) NFS_INTERP_DEFAULT=0.5 ;; esac
+    export NFS_INTERP_SCALE="${NFS_INTERP_SCALE:-$NFS_INTERP_DEFAULT}"
+    echo "60 fps: MetalFX frame interpolation (render scale $TTT2_SCALE, generation x$NFS_INTERP_SCALE)"
+  else
+    echo "60 fps needs macOS 26 or later (MetalFX frame interpolation): playing at 30 fps"
+  fi
 fi
 # Three cores in parallel (2026-12-07: the 0xCD crash was our zlib stream keying, fixed; Mac 2/2 x 240 s clean, main
 # thread gets 47% of a core instead of 28% = less slow-motion in heavy scenes, ~+6 C). NFS_LOCK_SPLIT=one = old mode.
@@ -107,6 +113,12 @@ mkdir -p "$GW/logs"
 cd "$ROOT/tools/wiiu/tekken/${NFS_BUILD:-build-mac}"
 # The Game Mode app (mac/make_app.sh) runs the copy of ttt2 inside its bundle so macOS sees a game.
 BIN="${NFS_TTT2_BIN:-./ttt2}"
+if [ "$TTT2_GPU" = metal ]; then
+  # The native renderer warms the Metal shaders cached on this Mac itself, in the game (NFS_PRECOMPILE=0 skips);
+  # the separate --precompile run below is for the old Vulkan renderer.
+  export NFS_PRECOMPILE="${NFS_PRECOMPILE:-1}"
+  exec "$BIN" "$GAME"
+fi
 # Metal HUD on: macOS keeps a separate compiled-shader cache for HUD processes (and per bundle vs standalone binary).
 # The first HUD start recompiles every cached shader (~2 min on the M1 with a 47 MB cache) before the first frame =
 # a long black screen; later starts are instant. Warm it here once per macOS build + binary kind,

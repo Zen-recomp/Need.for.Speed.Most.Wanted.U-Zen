@@ -3,9 +3,9 @@
 **Zen Recomp: Need for Speed: Most Wanted U (2012, Wii U) running natively on Apple silicon Macs.**
 
 The game's own PowerPC code is statically recompiled to C++ and built for your Mac: no emulator,
-no Wine, no virtual machine. Cafe OS is reimplemented natively, the GPU goes through Vulkan on
-MoltenVK (Metal), with MetalFX upscaling, and a launcher holds all of the port's options. The 60 fps
-mode (macOS 26 or later) uses a native Metal renderer with MetalFX frame generation.
+no Wine, no virtual machine. Cafe OS is reimplemented natively, the GPU is drawn by a native Metal
+renderer with MetalFX upscaling (and MetalFX frame generation for 60 fps on macOS 26 or later), and a
+launcher holds all of the port's options.
 
 > **This repository contains no part of the game.** You build it on your own Mac from your own
 > copy of Need for Speed: Most Wanted U. Nothing it builds is meant to be shared.
@@ -169,7 +169,7 @@ or convert it to `.wua` in Cemu as above.
 | | |
 |---|---|
 | **App** | NFS Most Wanted.app in Applications, with a one-page launcher: settings, controls, saves, **Play**. Runs in macOS Game Mode |
-| **Frame rate** | the game's own 30 fps, or **60 fps** on macOS 26 or later: a native Metal renderer (no MoltenVK) plus MetalFX frame generation, one generated frame between each two of the game's. Steady 60 on an M1 MacBook Air at 1280x720 and 1920x1200 |
+| **Frame rate** | the game's own 30 fps, or **60 fps** on macOS 26 or later: MetalFX frame generation, one generated frame between each two of the game's. Steady 60 on an M1 MacBook Air at 1280x720 and 1920x1200 |
 | **Picture** | render at 360p to 1080p, upscaled by MetalFX to your screen; 16:9 with thin bars, true 16:10 widescreen, zoom or stretch; output resolution; FXAA and sharpening |
 | **Heat** | presets from **Cool & quiet** to **Quality**; the default keeps the fanless MacBook Air steady |
 | **Controls** | Xbox, PlayStation (DualShock 4, DualSense) and other controllers macOS supports, with Xbox/PlayStation or Wii U button layout and analog throttle and brake; keyboard; both remappable |
@@ -183,8 +183,10 @@ or convert it to `.wua` in Cemu as above.
   but nobody has tried them yet.
 - **60 fps is frame generation.** The game itself still runs at 30 (as on the Wii U), so controls
   respond as at 30, and generated frames can smear a little at the screen edges in fast turns.
-  It needs macOS 26 or later (older macOS keeps the old, slower 60 fps mode) and was tested in
-  fullscreen. The native Metal renderer is new: if something looks wrong, choose 30 fps.
+  It needs macOS 26 or later (on older macOS the game plays at 30) and was tested in fullscreen.
+- **New renderer:** the native Metal renderer replaced Vulkan/MoltenVK for 30 and 60 fps (all
+  launcher settings carried over: FXAA, sharpening, zoom-fill, VSync, car-reflection throttle).
+  If something draws wrong that looked right before, please open an issue.
 - **A rare crash:** "PM4 packet ... runs past the end of its command buffer" (about 2% of test
   runs, more on some Macs). In the launcher, Advanced -> Game CPU threads -> **One core (most stable)**
   avoids it, at the cost of some slow-motion in heavy scenes. A fix is being worked on.
