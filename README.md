@@ -1,6 +1,7 @@
 # Need.for.Speed.Most.Wanted.U-Zen
 
-**Zen Recomp: Need for Speed: Most Wanted U (2012, Wii U) running natively on Apple silicon Macs.**
+**Zen Recomp: Need for Speed: Most Wanted (2012), the Wii U edition *Most Wanted U*, running natively on
+Apple silicon Macs.**
 
 The game's own PowerPC code is statically recompiled to C++ and built for your Mac: no emulator,
 no Wine, no virtual machine. Cafe OS is reimplemented natively, the GPU is drawn by a native Metal
@@ -8,7 +9,7 @@ renderer with MetalFX upscaling (and MetalFX frame generation for 60 fps on macO
 launcher holds all of the port's options.
 
 > **This repository contains no part of the game.** You build it on your own Mac from your own
-> copy of Need for Speed: Most Wanted U. Nothing it builds is meant to be shared.
+> copy of Need for Speed: Most Wanted U (2012). Nothing it builds is meant to be shared.
 
 **Beta.** It boots, races, saves and plays the open world at the game's own 30 fps, or 60 fps with frame
 generation on macOS 26. It was made and
@@ -122,7 +123,7 @@ Please attach it when you open an issue.
 
 - **A Mac with Apple silicon** (M1 or newer), macOS 13 or newer, about 8 GB free.
 - **Apple's Command Line Tools** and **[Homebrew](https://brew.sh)** (the one-line install puts them in if missing).
-- **Your own Need for Speed: Most Wanted U as a `.wua` file.** The installer takes a `.wua`
+- **Your own Need for Speed: Most Wanted U (2012, Wii U) as a `.wua` file.** The installer takes a `.wua`
   (or a decrypted Dumpling folder with `code`, `content` and `meta`). It does **not** take `.wux`,
   `.wud`, NUS files or key files: convert those to `.wua` first, see
   [Getting your game file](#getting-your-game-file). The tested version:

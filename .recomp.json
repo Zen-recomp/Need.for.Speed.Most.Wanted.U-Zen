@@ -1,6 +1,6 @@
 {
   "$schema": "https://recomp.fyi/schema/v1.json",
-  "game": "Need for Speed: Most Wanted U",
+  "game": "Need for Speed: Most Wanted U (2012)",
   "system": "Wii U",
   "type": "recomp",
   "original": {
@@ -13,7 +13,7 @@
   "status": "playable",
   "targets": ["macOS"],
   "toolchain": "Golden-Fist-Launcher",
-  "approach": "Static recompilation of Hawaii.rpx to C++, built on the user's Mac; Vulkan on MoltenVK (Metal) with MetalFX upscaling; a native Metal renderer with MetalFX frame generation for 60 fps",
+  "approach": "Static recompilation of Hawaii.rpx to C++, built on the user's Mac; native Metal renderer with MetalFX upscaling, and MetalFX frame generation for 60 fps",
   "maintainers": [{ "name": "Zen-recomp", "link": "https://github.com/Zen-recomp" }],
   "help": [
     "Testing on faster Macs (M-Pro, M-Max, Macs with a fan)",
