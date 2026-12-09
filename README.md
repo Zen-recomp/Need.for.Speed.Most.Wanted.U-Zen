@@ -56,6 +56,8 @@ edges, and please report what you find in the issues.
 - **Lighter on the GPU.** The Wii U GamePad's second screen, which nobody sees, is no longer drawn,
   and car reflections update every other frame. That saves about 2 ms a frame and some heat.
 - FXAA, sharpening, zoom-fill and VSync all work with the new renderer.
+- **No more Vulkan SDK download:** the build used to fetch LunarG's 2.6 GB Vulkan SDK. It now
+  installs the few parts it needs (about 50 MB) with Homebrew. Faster installs, much less disk.
 - **The engine code is now a normal repository:** the port's changes to the Wii U runtime moved
   from one 16,000-line patch file into
   [Zen-recomp/nfs-mw-u-runtime](https://github.com/Zen-recomp/nfs-mw-u-runtime), a fork of
@@ -156,8 +158,10 @@ Please attach it when you open an issue.
 
   Other releases and updates are untested: the build warns, goes on, and may not work.
 
-The build itself downloads free tools: the LunarG Vulkan SDK (its shader tools are used by the Metal
-renderer; about 2.6 GB installed, its licences are accepted by building) and, with Homebrew, cmake, ninja, SDL3 and zstd.
+The build itself installs free tools with Homebrew: cmake, ninja, SDL3, zstd and the graphics libraries
+(Vulkan headers and loader, MoltenVK, shaderc; about 50 MB), and builds
+[SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross), which the Metal renderer uses for shaders, at a
+pinned release (about a minute). No Vulkan SDK download any more.
 
 ## What stays on your Mac
 
@@ -169,14 +173,14 @@ renderer; about 2.6 GB installed, its licences are accepted by building) and, wi
 | This folder | where you downloaded it: your saves (`game_wiiu/save`), settings and the game program (`tools/wiiu/tekken/build-mac/ttt2`) |
 | Your game file | the `.wua` or folder you chose: the game reads it every time it starts |
 
-**Only needed to build.** The installer removes these by itself when the build is done, about 3.5 GB
+**Only needed to build.** The installer removes these by itself when the build is done, about 750 MB
 (only what it installed: tools you had before are left alone):
 
 | What | Size |
 |---|---|
 | Build files: the translated C++ and the compiler's files | about 600 MB |
-| Homebrew's cmake, ninja, pkgconf, zstd and sdl3 | about 100 MB |
-| The Vulkan SDK in `~/VulkanSDK` | about 2.6 GB |
+| Homebrew's cmake, ninja, pkgconf, zstd, sdl3 and the graphics libraries | about 150 MB |
+| The LunarG Vulkan SDK in `~/VulkanSDK`, on Macs set up before December 9, 2026 | about 2.6 GB |
 
 To do the same by hand: `mac/cleanup_build.sh --all` (or without `--all` for the build files only).
 Apple's Command Line Tools and Homebrew itself stay: other apps often use them.
@@ -325,7 +329,7 @@ the content) so it can be removed.
 - [h264bsd](https://github.com/oneam/h264bsd) (Apache 2.0): H.264 decoding for the game's movies.
 - [Aften](https://aften.sourceforge.net) (LGPL 2.1): the Dolby Digital encoder, vendored in
   `tools/wiiu/aften` with its licence and changes noted.
-- [MoltenVK](https://github.com/KhronosGroup/MoltenVK) and the LunarG Vulkan SDK,
+- [MoltenVK](https://github.com/KhronosGroup/MoltenVK), the Vulkan headers and loader, shaderc,
   [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) (Apache 2.0, shaders for the native
   Metal renderer) and [SDL](https://github.com/libsdl-org/SDL).
 - [Cemu](https://github.com/cemu-project/Cemu) and [Dumpling](https://github.com/emiyl/dumpling),

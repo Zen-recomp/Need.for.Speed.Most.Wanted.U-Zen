@@ -5,8 +5,8 @@
 #
 # What it does (each step is skipped when already done, so re-running is cheap):
 #   1. checks the Mac (arm64, Xcode CLT, Homebrew) and installs cmake/ninja/sdl3/zstd/pkg-config if missing
-#   2. finds the LunarG Vulkan SDK in ~/VulkanSDK (MoltenVK + Vulkan loader + shaderc); set VULKAN_SDK_ZIP=<file>
-#      to install it from a zip copied from another machine (the Mac's own download was very slow last time)
+#   2. installs the graphics libraries with Homebrew (Vulkan headers + loader, MoltenVK, shaderc, SPIRV-Cross;
+#      a Mac already built with LunarG's Vulkan SDK in ~/VulkanSDK keeps using it)
 #   3. clones this port's Wii U runtime (a fork of Golden-Fist-Launcher, MIT: github.com/Zen-recomp/nfs-mw-u-runtime)
 #      at the commit in tools/wiiu/runtime_commit.txt; clones h264bsd (Apache 2.0) at the pinned commit
 #   4. builds the recompiler, pulls code/Hawaii.rpx out of the .wua, translates it to C++ (stays on this Mac)
@@ -42,34 +42,45 @@ done
 command -v python3 >/dev/null || { brew install python && installed "brew:python"; }
 cmake --version | head -1; ninja --version
 
-say "Vulkan SDK (MoltenVK, loader, shaderc)"
-if [ -z "${VULKAN_SDK:-}" ]; then
+say "Graphics libraries (Vulkan headers and loader, MoltenVK, shaderc, SPIRV-Cross)"
+# Homebrew's packages (about 50 MB) and SPIRV-Cross built from source. A Mac set up before 2026-12-09 has LunarG's Vulkan SDK (about 2.6 GB) in
+# ~/VulkanSDK: its build keeps using it (switching would rebuild everything); mac/cleanup_build.sh --all removes it.
+if [ -z "${VULKAN_SDK:-}" ] && [ "${NFS_BREW_VULKAN:-0}" != 1 ]; then
   VK_SETUP="$(ls -d "$HOME"/VulkanSDK/*/setup-env.sh 2>/dev/null | sort -V | tail -1 || true)"
-  if [ -z "$VK_SETUP" ]; then
-    VKTMP="$(mktemp -d)"
-    if [ -f "${VULKAN_SDK_ZIP:-}" ]; then cp "$VULKAN_SDK_ZIP" "$VKTMP/vulkan_sdk.zip"
-    else curl -fL -o "$VKTMP/vulkan_sdk.zip" "https://sdk.lunarg.com/sdk/download/latest/mac/vulkan_sdk.zip"; fi
-    (cd "$VKTMP" && unzip -q vulkan_sdk.zip)
-    VKAPP="$(find "$VKTMP" -maxdepth 2 -name '*.app' | head -1)"
-    VKVER="$(basename "$VKAPP" .app | sed 's/[^0-9.]//g')"
-    "$VKAPP/Contents/MacOS/$(basename "$VKAPP" .app)" --root "$HOME/VulkanSDK/${VKVER:-latest}" \
-      --accept-licenses --default-answer --confirm-command install copy_only=1 || die "Vulkan SDK install failed"
-    installed "vulkansdk:$HOME/VulkanSDK/${VKVER:-latest}"
-    VK_SETUP="$(ls -d "$HOME"/VulkanSDK/*/setup-env.sh 2>/dev/null | sort -V | tail -1 || true)"
-  fi
-  [ -n "$VK_SETUP" ] || die "Vulkan SDK not found"
   # shellcheck disable=SC1090
-  set +u; source "$VK_SETUP"; set -u  # LunarG's script reads unset variables
+  [ -n "$VK_SETUP" ] && [ -f "$W/tekken/build-mac/CMakeCache.txt" ] && { set +u; source "$VK_SETUP"; set -u; }
 fi
-echo "VULKAN_SDK=$VULKAN_SDK"
-[ -f "$VULKAN_SDK/lib/libvulkan.dylib" ] || die "no libvulkan.dylib in $VULKAN_SDK/lib"
-[ -f "$VULKAN_SDK/lib/libMoltenVK.dylib" ] || die "no libMoltenVK.dylib in $VULKAN_SDK/lib"
-# shaderc (GLSL -> SPIR-V at run time): the SDK's, else Homebrew's (its own include dir, so nothing else is shadowed)
-SHADERC_LIB="$VULKAN_SDK/lib/libshaderc_shared.dylib"; SHADERC_INC="$VULKAN_SDK/include"
-if [ ! -f "$SHADERC_LIB" ] || [ ! -f "$SHADERC_INC/shaderc/shaderc.h" ]; then
-  brew list --formula shaderc >/dev/null 2>&1 || { brew install shaderc && installed "brew:shaderc"; }
+if [ -n "${VULKAN_SDK:-}" ] && [ "${NFS_BREW_VULKAN:-0}" != 1 ]; then
+  echo "Vulkan SDK: $VULKAN_SDK"
+  MOLTENVK_LIB="$VULKAN_SDK/lib/libMoltenVK.dylib"
+  SHADERC_LIB="$VULKAN_SDK/lib/libshaderc_shared.dylib"; SHADERC_INC="$VULKAN_SDK/include"
+else
+  unset VULKAN_SDK
+  # A build configured with a Vulkan SDK that is gone (removed after an earlier build): configure afresh.
+  if grep -q "VulkanSDK" "$W/tekken/build-mac/CMakeCache.txt" 2>/dev/null; then rm -f "$W/tekken/build-mac/CMakeCache.txt"; fi
+  for f in vulkan-headers vulkan-loader molten-vk shaderc; do
+    brew list --formula "$f" >/dev/null 2>&1 || { brew install "$f" && installed "brew:$f"; }
+  done
+  MOLTENVK_LIB="$(brew --prefix molten-vk)/lib/libMoltenVK.dylib"
   SHADERC_LIB="$(brew --prefix shaderc)/lib/libshaderc_shared.dylib"; SHADERC_INC="$(brew --prefix shaderc)/include"
+  [ -f "$(brew --prefix vulkan-loader)/lib/libvulkan.dylib" ] || die "no libvulkan.dylib from Homebrew's vulkan-loader"
+  echo "Homebrew: vulkan-loader, molten-vk, shaderc"
+  # SPIRV-Cross (Latte shaders -> Metal): built here at the Vulkan SDK's release. Homebrew's is older and its Metal
+  # shaders cost the GPU twice the time (2026-12-09, M1 Air: 21 ms against 11.5 ms per frame, same scene).
+  SPC_TAG="vulkan-sdk-1.4.363.0"; SPC="$W/spirv-cross"
+  if [ "$(cat "$SPC/install/.tag" 2>/dev/null)" != "$SPC_TAG" ]; then
+    rm -rf "$SPC"
+    git clone -q --depth 1 --branch "$SPC_TAG" https://github.com/KhronosGroup/SPIRV-Cross.git "$SPC/src"
+    cmake -S "$SPC/src" -B "$SPC/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$SPC/install"       -DSPIRV_CROSS_SHARED=OFF -DSPIRV_CROSS_CLI=OFF -DSPIRV_CROSS_ENABLE_TESTS=OFF >/dev/null
+    cmake --build "$SPC/build" --target install -j "$JOBS" >/dev/null
+    echo "$SPC_TAG" > "$SPC/install/.tag"
+    rm -rf "$SPC/src" "$SPC/build"
+  fi
+  [ -f "$SPC/install/lib/libspirv-cross-msl.a" ] || die "SPIRV-Cross build failed"
+  SPIRV_CROSS_ARG=(-DNFS_SPIRV_CROSS_ROOT="$SPC/install")
+  echo "SPIRV-Cross $SPC_TAG"
 fi
+[ -f "$MOLTENVK_LIB" ] || die "no libMoltenVK.dylib ($MOLTENVK_LIB)"
 [ -f "$SHADERC_LIB" ] || die "shaderc not found"
 echo "shaderc: $SHADERC_LIB"
 
@@ -100,9 +111,9 @@ fi
 
 BUILD="$W/tekken/build-mac"
 CMAKE_ARGS=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DNFS_PROBE=ON
-            -DVulkan_MoltenVK_LIBRARY="$VULKAN_SDK/lib/libMoltenVK.dylib"
+            -DVulkan_MoltenVK_LIBRARY="$MOLTENVK_LIB"
             -DSHADERC_LIBRARY="$SHADERC_LIB" -DCMAKE_CXX_FLAGS="-I$SHADERC_INC"
-            -DCMAKE_PREFIX_PATH="$(brew --prefix)")
+            -DCMAKE_PREFIX_PATH="$(brew --prefix)" ${SPIRV_CROSS_ARG[@]+"${SPIRV_CROSS_ARG[@]}"})
 
 say "Tools: recompiler + .wua extractor"
 cmake -S "$W/tekken" -B "$BUILD" "${CMAKE_ARGS[@]}"

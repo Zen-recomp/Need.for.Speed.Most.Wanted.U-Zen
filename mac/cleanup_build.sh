@@ -4,7 +4,8 @@
 #   mac/cleanup_build.sh         build files only (the translated C++ and the compiler's files, about 600 MB)
 #   mac/cleanup_build.sh --all   also what mac/setup_wiiu.sh installed (game_wiiu/installed_by_setup.txt): Homebrew's
 #                                cmake, ninja, pkgconf, zstd, and - once the app carries its own copies of the
-#                                libraries - the Vulkan SDK (about 2.6 GB) and Homebrew's sdl3 and shaderc.
+#                                libraries - Homebrew's sdl3, shaderc, vulkan-loader, molten-vk (and LunarG's
+#                                Vulkan SDK, about 2.6 GB, on Macs set up before 2026-12-09).
 #                                Tools that were on the Mac before the setup are never removed.
 # NFS_CLEAN_ALL=1 also removes those tools when the list is missing (Macs set up before the list existed).
 # NFS_APP=/path/to/NFS\ Most\ Wanted.app if the app is not in ~/Applications or /Applications.
@@ -38,7 +39,7 @@ remove_brew() {  # remove_brew name: only if the setup installed it; drop it fro
   grep -vxF "brew:$1" "$LIST" > "$LIST.tmp" || true; mv "$LIST.tmp" "$LIST"
 }
 # Build tools: never needed to play.
-for f in cmake ninja pkgconf zstd python; do grep -qxF "brew:$f" "$LIST" && remove_brew "$f"; done
+for f in cmake ninja pkgconf zstd python vulkan-headers spirv-cross; do  # (spirv-cross: Homebrew's, before 2026-12-10) grep -qxF "brew:$f" "$LIST" && remove_brew "$f"; done
 
 # Run-time libraries: only once the app has its own copies of every library its game needs.
 APP="${NFS_APP:-}"
@@ -55,7 +56,7 @@ else
   done
 fi
 if [ "$ok" = 1 ]; then
-  for f in sdl3 shaderc; do grep -qxF "brew:$f" "$LIST" && remove_brew "$f"; done
+  for f in sdl3 shaderc vulkan-loader molten-vk; do grep -qxF "brew:$f" "$LIST" && remove_brew "$f"; done
   { grep '^vulkansdk:' "$LIST" || true; } | cut -d: -f2- | while read -r d; do
     case "$d" in "$HOME"/VulkanSDK/*) rm -rf "$d"; echo "Removed the Vulkan SDK ($d)";; esac
   done

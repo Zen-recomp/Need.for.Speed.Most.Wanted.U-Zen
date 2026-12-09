@@ -15,7 +15,7 @@ enum Stage: Int, CaseIterable {
     var title: String {
         switch self {
         case .mac: return "Checking the Mac and build tools"
-        case .vulkan: return "Vulkan SDK (MoltenVK)"
+        case .vulkan: return "Graphics libraries (Vulkan, MoltenVK)"
         case .sources: return "Runtime sources"
         case .tools: return "Recompiler"
         case .gameCode: return "Translating the game's code"
@@ -28,7 +28,7 @@ enum Stage: Int, CaseIterable {
     /// The "== ..." headings mac/setup_wiiu.sh prints.
     static func from(heading: String) -> Stage? {
         if heading.hasPrefix("Checking the Mac") { return .mac }
-        if heading.hasPrefix("Vulkan SDK") { return .vulkan }
+        if heading.hasPrefix("Vulkan SDK") || heading.hasPrefix("Graphics libraries") { return .vulkan }
         if heading.hasPrefix("Sources") { return .sources }
         if heading.hasPrefix("Tools") { return .tools }
         if heading.hasPrefix("Game code") { return .gameCode }
@@ -421,10 +421,10 @@ struct InstallerView: View {
                         Spacer()
                         Button("Change\u{2026}") { model.chooseDestination() }
                     }
-                    Text("Afterwards it removes what only the build needed (about 3.5 GB): its files and the tools it installed, including the Vulkan SDK. The app keeps its own copies of the libraries the game needs. Tools you had before are left alone.")
+                    Text("Afterwards it removes what only the build needed (about 750 MB): its files and the tools it installed. The app keeps its own copies of the libraries the game needs. Tools you had before are left alone.")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Takes 45 to 90 minutes on an M1 with 8 GB (less on newer Macs). The build downloads Apple's and LunarG's free tools (Vulkan SDK, about 2.6 GB; building accepts its licences) and installs cmake, ninja, SDL3 and zstd with Homebrew. Your game stays on this Mac.")
+                    Text("Takes 45 to 90 minutes on an M1 with 8 GB (less on newer Macs). The build downloads Apple's free command line tools and installs cmake, ninja, SDL3, zstd and the graphics libraries (Vulkan, MoltenVK, shaderc; about 50 MB) with Homebrew, and builds SPIRV-Cross. Your game stays on this Mac.")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

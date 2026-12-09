@@ -9,6 +9,7 @@ keys.txt
 # Sources the setup downloads and builds
 tools/wiiu/tekken/
 tools/wiiu/h264bsd/
+tools/wiiu/spirv-cross/
 # Built apps
 *.app/
 .DS_Store

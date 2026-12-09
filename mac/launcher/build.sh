@@ -102,13 +102,19 @@ for dep in $(otool -L "$MACOS_DIR/ttt2" | awk 'NR>1 {print $1}' | grep -v -E '^(
   cp -L "$src" "$FW_DIR/$leaf"
   case "$dep" in @rpath/*) ;; *) install_name_tool -change "$dep" "@rpath/$leaf" "$MACOS_DIR/ttt2" ;; esac
 done
-MVK_JSON="${VULKAN_SDK:-/nonexistent}/share/vulkan/icd.d/MoltenVK_icd.json"
-if [ -f "$MVK_JSON" ] && [ -f "$VULKAN_SDK/lib/libMoltenVK.dylib" ]; then
-  cp -L "$VULKAN_SDK/lib/libMoltenVK.dylib" "$FW_DIR/libMoltenVK.dylib"
+# MoltenVK: the Vulkan SDK's, else Homebrew's molten-vk.
+MVK_DIR="${VULKAN_SDK:-/nonexistent}"
+MVK_JSON="$MVK_DIR/share/vulkan/icd.d/MoltenVK_icd.json"
+if [ ! -f "$MVK_JSON" ] && [ -n "$BREW_PREFIX" ] && [ -d "$BREW_PREFIX/opt/molten-vk" ]; then
+  MVK_DIR="$BREW_PREFIX/opt/molten-vk"
+  MVK_JSON="$(find -L "$MVK_DIR" -name MoltenVK_icd.json 2>/dev/null | head -1)"
+fi
+if [ -f "$MVK_JSON" ] && [ -f "$MVK_DIR/lib/libMoltenVK.dylib" ]; then
+  cp -L "$MVK_DIR/lib/libMoltenVK.dylib" "$FW_DIR/libMoltenVK.dylib"
   # The manifest goes to Resources (only code may sit in Frameworks, or the app cannot be signed).
   sed -E 's#"library_path"[[:space:]]*:[[:space:]]*"[^"]*"#"library_path": "../Frameworks/libMoltenVK.dylib"#' "$MVK_JSON" > "$RES_DIR/MoltenVK_icd.json"
 else
-  echo "WARNING: MoltenVK not found; the app will need the Vulkan SDK installed" >&2; BUNDLED=0
+  echo "WARNING: MoltenVK not found; the app will need it installed (brew install molten-vk)" >&2; BUNDLED=0
 fi
 install_name_tool -add_rpath "@executable_path/../Frameworks" "$MACOS_DIR/ttt2" 2>/dev/null || true
 rm -f "$FW_DIR/.complete"
