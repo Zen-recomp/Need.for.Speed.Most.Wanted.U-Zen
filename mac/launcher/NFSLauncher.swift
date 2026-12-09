@@ -192,7 +192,7 @@ enum FrameRateMode: String, CaseIterable, Identifiable, Equatable {
     var label: String {
         switch self {
         case .fps30: return "30 fps"
-        case .fps60: return "60 fps (experimental)"
+        case .fps60: return "60 fps (frame generation, macOS 26+)"
         }
     }
 
@@ -228,7 +228,7 @@ enum CPUThreadsMode: String, CaseIterable, Identifiable, Equatable {
     var label: String {
         switch self {
         case .multiCore: return "Multi-core"
-        case .oneCore: return "One core"
+        case .oneCore: return "One core (most stable)"
         }
     }
 
@@ -755,6 +755,12 @@ final class LauncherModel: ObservableObject {
     @Published var keys: [String: UInt16] = KeyboardMap.load()
     @Published var capturingKey: String?
     @Published var controllers: [String] = []
+    // Window state (here, not @State in the view: @State needs Xcode's SwiftUI macro plugin on macOS 27, so the
+    // launcher would not build with only the Command Line Tools).
+    @Published var showAdvanced = false
+    @Published var showPadMap = false
+    @Published var showKeyMap = false
+    @Published var confirmNewGame = false
 
     private var isLoading = false
     private var keyMonitor: Any?
@@ -1201,10 +1207,6 @@ struct SettingRow<Control: View>: View {
 
 struct ContentView: View {
     @StateObject private var model = LauncherModel()
-    @State private var showAdvanced = false
-    @State private var showPadMap = false
-    @State private var showKeyMap = false
-    @State private var confirmNewGame = false
 
     var body: some View {
         Group {
@@ -1395,7 +1397,7 @@ struct ContentView: View {
                         .toggleStyle(.switch)
                 }
 
-                DisclosureGroup(isExpanded: $showAdvanced) {
+                DisclosureGroup(isExpanded: $model.showAdvanced) {
                     SettingRow(
                         title: "VSync",
                         subtitle: "Off has lowest delay (recommended); On never tears"
@@ -1412,7 +1414,7 @@ struct ContentView: View {
 
                     SettingRow(
                         title: "Game CPU threads",
-                        subtitle: "Multi-core prevents slow-motion; one core runs cooler"
+                        subtitle: "Multi-core prevents slow-motion; one core runs cooler and avoids a rare crash"
                     ) {
                         Picker("", selection: $model.settings.cpuThreads) {
                             ForEach(CPUThreadsMode.allCases) { mode in
@@ -1465,7 +1467,7 @@ struct ContentView: View {
                         .toggleStyle(.switch)
                 }
 
-                DisclosureGroup("Controller buttons", isExpanded: $showPadMap) {
+                DisclosureGroup("Controller buttons", isExpanded: $model.showPadMap) {
                     Text("RT accelerates (ZR), LT brakes / reverses (ZL), the left stick steers. Those stay fixed; every button below can send any GamePad input.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -1485,7 +1487,7 @@ struct ContentView: View {
                     }
                 }
 
-                DisclosureGroup("Keyboard keys", isExpanded: $showKeyMap) {
+                DisclosureGroup("Keyboard keys", isExpanded: $model.showKeyMap) {
                     Text("Click a key, then press the new one (Esc cancels). A key already in use swaps places.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -1539,13 +1541,13 @@ struct ContentView: View {
                 Button("Restore a backup\u{2026}") { model.restoreSave() }
                 Button("Show backups in Finder") { model.showBackups() }
                 Divider()
-                Button("New game\u{2026}") { confirmNewGame = true }
+                Button("New game\u{2026}") { model.confirmNewGame = true }
             } label: {
                 Label("Saves", systemImage: "externaldrive")
             }
             .fixedSize()
             .disabled(model.isRunning || model.isPreparing)
-            .confirmationDialog("Start a new game?", isPresented: $confirmNewGame) {
+            .confirmationDialog("Start a new game?", isPresented: $model.confirmNewGame) {
                 Button("Back up, clear and play", role: .destructive) { model.startNewGame() }
                 Button("Cancel", role: .cancel) {}
             } message: {

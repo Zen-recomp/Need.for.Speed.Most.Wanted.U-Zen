@@ -81,9 +81,20 @@ if [ ! -d "$W/tekken/.git" ]; then
   git -C "$W/tekken" checkout -q "$TEKKEN_COMMIT"
   git -C "$W/tekken" apply --ignore-whitespace "$W/tekken_nfs_probe.patch"
   echo "patched $TEKKEN_COMMIT"
+  FRESH_TEKKEN=1
 else
-  echo "tools/wiiu/tekken exists (delete it to re-clone and re-apply the patch)"
+  echo "tools/wiiu/tekken exists"
 fi
+# A newer patch (after a quick-install update): back to the pinned commit and apply it again. The build folder and
+# the third-party sources stay, so only the changed runtime files are rebuilt.
+PATCH_SUM="$(shasum -a 256 "$W/tekken_nfs_probe.patch" | cut -d' ' -f1)"
+if [ -z "${FRESH_TEKKEN:-}" ] && [ "$(cat "$W/tekken/.nfs_patch_sha" 2>/dev/null)" != "$PATCH_SUM" ]; then
+  echo "the NFS patch changed: re-applying it"
+  git -C "$W/tekken" checkout -q -f "$TEKKEN_COMMIT"
+  git -C "$W/tekken" clean -fdq -e build-mac -e third_party -e .nfs_patch_sha
+  git -C "$W/tekken" apply --ignore-whitespace "$W/tekken_nfs_probe.patch"
+fi
+echo "$PATCH_SUM" > "$W/tekken/.nfs_patch_sha"
 [ -d "$W/tekken/third_party/ZArchive" ] || (cd "$W/tekken" && python3 tools/setup_deps.py)
 if [ ! -d "$W/h264bsd/.git" ]; then
   git clone https://github.com/oneam/h264bsd.git "$W/h264bsd"
@@ -109,7 +120,9 @@ if [ ! -f "$RPX" ]; then
     RPX="$(find "$GAME" -name Hawaii.rpx | head -1)"
   else
     "$BUILD/wua_extract" extract-analysis "$GAME" "$GW/extracted"
-    RPX="$(find "$GW/extracted" -name Hawaii.rpx | head -1)"
+    # The base game's program (a .wua may also hold update v32, whose Hawaii.rpx the port is not made from).
+    RPX="$GW/extracted/0005000010128800_v0/code/Hawaii.rpx"
+    [ -f "$RPX" ] || RPX="$(find "$GW/extracted" -name Hawaii.rpx | head -1)"
   fi
 fi
 [ -f "$RPX" ] || die "code/Hawaii.rpx not found"
