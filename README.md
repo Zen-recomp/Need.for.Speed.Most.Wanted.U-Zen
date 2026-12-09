@@ -107,8 +107,8 @@ see [Getting your game file](#getting-your-game-file).
      **Check again**.
    - **Your game:** click **Choose…** (or drop it on the window) and pick your `.wua` file or your
      extracted game folder.
-   - Click **Build NFS Most Wanted**. It takes 45 to 90 minutes on an M1 with 8 GB, less on newer
-     Macs. Keep the Mac plugged in; it does not sleep while the build runs.
+   - Click **Build NFS Most Wanted**. It takes about 15 to 90 minutes on an M1 with 8 GB (most of it
+     downloads and compiling), less on newer Macs. Keep the Mac plugged in; it does not sleep while the build runs.
 3. When it says Done, click **Open Game**. **NFS Most Wanted** is now in `~/Applications`
    (or the folder you chose). Pick your settings in the launcher and click **Play**.
 
@@ -135,8 +135,8 @@ Please attach it when you open an issue.
 
   Other releases and updates are untested: the build warns, goes on, and may not work.
 
-The build itself downloads free tools: the LunarG Vulkan SDK (MoltenVK, about 2.6 GB installed,
-its licences are accepted by building) and, with Homebrew, cmake, ninja, SDL3 and zstd.
+The build itself downloads free tools: the LunarG Vulkan SDK (its shader tools are used by the Metal
+renderer; about 2.6 GB installed, its licences are accepted by building) and, with Homebrew, cmake, ninja, SDL3 and zstd.
 
 ## What stays on your Mac
 
@@ -144,7 +144,7 @@ its licences are accepted by building) and, with Homebrew, cmake, ninja, SDL3 an
 
 | What | Where |
 |---|---|
-| The app | `~/Applications/NFS Most Wanted.app` (or where you put it). It carries the libraries the game needs: the Vulkan loader, MoltenVK (Vulkan on Metal), shaderc and SDL3 |
+| The app | `~/Applications/NFS Most Wanted.app` (or where you put it). It carries the libraries the game needs: shaderc and SDL3, plus the Vulkan loader and MoltenVK for the old renderer (`TTT2_GPU=vulkan`, unsupported fallback) |
 | This folder | where you downloaded it: your saves (`game_wiiu/save`), settings and the game program (`tools/wiiu/tekken/build-mac/ttt2`) |
 | Your game file | the `.wua` or folder you chose: the game reads it every time it starts |
 
@@ -223,7 +223,8 @@ or convert it to `.wua` in Cemu as above.
 - **A rare crash:** "PM4 packet ... runs past the end of its command buffer" (about 2% of test
   runs, more on some Macs). In the launcher, Advanced -> Game CPU threads -> **One core (most stable)**
   avoids it, at the cost of some slow-motion in heavy scenes. A fix is being worked on.
-- **Long first build** (45 to 90 minutes), and the first time a new effect appears it can stutter
+- **Long first build** (about 15 to 90 minutes: 15 on an M1 Air in our last test, longer on a slow
+  connection or a hot Mac), and the first time a new effect appears it can stutter
   for a moment while its shader compiles. Shaders are cached, so later visits are smooth.
 - **Heat:** the fanless Air gets hot in long sessions and macOS slows it down. Use
   **Cool & quiet** or a lower render resolution if the frame rate drops.
@@ -266,8 +267,10 @@ removes the build files and tools afterwards (then play from the app, which carr
   and runtime at a pinned commit (`tools/wiiu/tekken_base_commit.txt`) and applies this port's
   changes, `tools/wiiu/tekken_nfs_probe.patch`. It reads `code/Hawaii.rpx` from your copy,
   translates its PowerPC code to C++ on your Mac (about 370 MB) and compiles the game.
-- The patch adds what Need for Speed needs: Cafe OS services, the GX2 graphics paths it uses, H.264
-  movies ([h264bsd](https://github.com/oneam/h264bsd)), audio, MetalFX upscaling, widescreen, input
+- The patch adds what Need for Speed needs: Cafe OS services, the GX2 graphics paths it uses, a native
+  Metal renderer (the Wii U's GPU commands drawn straight with Metal, shaders translated with
+  SPIRV-Cross), H.264 movies ([h264bsd](https://github.com/oneam/h264bsd)), audio, MetalFX upscaling
+  and frame generation, widescreen, input
   and controller mapping, and Mac-specific speed and heat work.
 - `mac/launcher/` is the SwiftUI launcher, `mac/run_wiiu.sh` starts the game with its settings,
   and `tools/installer/` is the Zen Installer app that runs all of it for you.
