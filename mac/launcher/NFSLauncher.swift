@@ -87,9 +87,13 @@ enum OutputResolution {
     struct Option { let value: String; let label: String }
 
     static func options(aspect: String) -> [Option] {
-        let sizes: [(Int, Int)] = aspect == "16:10"
-            ? [(1680, 1050), (1920, 1200), (2304, 1440), (2560, 1600), (2880, 1800), (3456, 2160)]
-            : [(1920, 1080), (2240, 1260), (2560, 1440), (3200, 1800), (3840, 2160)]
+        let sizes: [(Int, Int)]
+        switch aspect {
+        case "16:10": sizes = [(1680, 1050), (1920, 1200), (2304, 1440), (2560, 1600), (2880, 1800), (3456, 2160)]
+        case "21:9": sizes = [(2560, 1080), (3440, 1440), (3840, 1600), (5120, 2160)]
+        case "32:9": sizes = [(3840, 1080), (5120, 1440)]
+        default: sizes = [(1920, 1080), (2240, 1260), (2560, 1440), (3200, 1800), (3840, 2160)]
+        }
         return [Option(value: "native", label: "Screen size (recommended)")] +
             sizes.map { Option(value: String($0.1), label: "\($0.1)p (\($0.0) x \($0.1))") }
     }
@@ -149,6 +153,8 @@ enum PictureShape: String, CaseIterable, Identifiable, Equatable {
     case true16x10
     case zoomFill
     case stretchFill
+    case ultrawide21x9
+    case superwide32x9
 
     var id: String { rawValue }
 
@@ -158,23 +164,32 @@ enum PictureShape: String, CaseIterable, Identifiable, Equatable {
         case .true16x10: return "True 16:10 widescreen (shows more)"
         case .zoomFill: return "Zoom to fill (cuts sides a little)"
         case .stretchFill: return "Stretch to fill"
+        case .ultrawide21x9: return "21:9 ultrawide (experimental)"
+        case .superwide32x9: return "32:9 super ultrawide (experimental)"
         }
     }
 
     var fillValue: String {
         switch self {
-        case .bars16x9, .true16x10: return "0"
+        case .bars16x9, .true16x10, .ultrawide21x9, .superwide32x9: return "0"
         case .stretchFill: return "1"
         case .zoomFill: return "2"
         }
     }
 
     var aspectValue: String {
-        self == .true16x10 ? "16:10" : "16:9"
+        switch self {
+        case .true16x10: return "16:10"
+        case .ultrawide21x9: return "21:9"
+        case .superwide32x9: return "32:9"
+        default: return "16:9"
+        }
     }
 
     static func from(fill: String?, aspect: String?) -> PictureShape {
         if aspect == "16:10" { return .true16x10 }
+        if aspect == "21:9" { return .ultrawide21x9 }
+        if aspect == "32:9" { return .superwide32x9 }
         switch fill {
         case "1": return .stretchFill
         case "2": return .zoomFill
@@ -1337,7 +1352,7 @@ struct ContentView: View {
             Section {
                 SettingRow(
                     title: "Picture shape",
-                    subtitle: "How the game fits the built-in 16:10 display"
+                    subtitle: "How the game fits your screen. Ultrawide shows more at the sides (experimental: for ultrawide monitors; bars on a MacBook)"
                 ) {
                     Picker("", selection: Binding(
                         get: { model.settings.pictureShape },

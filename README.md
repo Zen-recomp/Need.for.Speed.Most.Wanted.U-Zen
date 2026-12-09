@@ -56,6 +56,10 @@ edges, and please report what you find in the issues.
 - **Lighter on the GPU.** The Wii U GamePad's second screen, which nobody sees, is no longer drawn,
   and car reflections update every other frame. That saves about 2 ms a frame and some heat.
 - FXAA, sharpening, zoom-fill and VSync all work with the new renderer.
+- **Ultrawide (experimental):** **Picture shape → 21:9 ultrawide** or **32:9 super ultrawide**. The
+  game shows more at the sides (Hor+) and the HUD keeps its shape. Untested on a real ultrawide
+  monitor: if something looks wrong (pop-in at the edges, menus or effects not covering the screen),
+  please open an issue with a screenshot.
 - **Fixes from your reports:**
   - The launcher builds with Apple's Command Line Tools alone (no Xcode needed).
   - A `.wua` that also holds update v32 no longer stops on a checksum error: the port uses the base
@@ -204,7 +208,7 @@ or convert it to `.wua` in Cemu as above.
 |---|---|
 | **App** | NFS Most Wanted.app in Applications, with a one-page launcher: settings, controls, saves, **Play**. Runs in macOS Game Mode |
 | **Frame rate** | the game's own 30 fps, or **60 fps** on macOS 26 or later: MetalFX frame generation, one generated frame between each two of the game's. Steady 60 on an M1 MacBook Air at 1280x720 and 1920x1200 |
-| **Picture** | render at 360p to 1080p, upscaled by MetalFX to your screen; 16:9 with thin bars, true 16:10 widescreen, zoom or stretch; output resolution; FXAA and sharpening |
+| **Picture** | render at 360p to 1080p, upscaled by MetalFX to your screen; 16:9 with thin bars, true 16:10 widescreen, 21:9 and 32:9 ultrawide (experimental), zoom or stretch; output resolution; FXAA and sharpening |
 | **Heat** | presets from **Cool & quiet** to **Quality**; the default keeps the fanless MacBook Air steady |
 | **Controls** | Xbox, PlayStation (DualShock 4, DualSense) and other controllers macOS supports, with Xbox/PlayStation or Wii U button layout and analog throttle and brake; keyboard; both remappable |
 | **Sound** | stereo (default) or 5.1 PCM; **Dolby Digital 5.1 (experimental)** for a TV or soundbar over HDMI |
