@@ -4,7 +4,8 @@
 
 The game's own PowerPC code is statically recompiled to C++ and built for your Mac: no emulator,
 no Wine, no virtual machine. Cafe OS is reimplemented natively, the GPU goes through Vulkan on
-MoltenVK (Metal), with MetalFX upscaling, and a launcher holds all of the port's options.
+MoltenVK (Metal), with MetalFX upscaling, and a launcher holds all of the port's options. The 60 fps
+mode (macOS 26 or later) uses a native Metal renderer with MetalFX frame generation.
 
 > **This repository contains no part of the game.** You build it on your own Mac from your own
 > copy of Need for Speed: Most Wanted U. Nothing it builds is meant to be shared.
@@ -168,7 +169,7 @@ or convert it to `.wua` in Cemu as above.
 | | |
 |---|---|
 | **App** | NFS Most Wanted.app in Applications, with a one-page launcher: settings, controls, saves, **Play**. Runs in macOS Game Mode |
-| **Frame rate** | the game's own 30 fps (recommended); a 60 fps mode is in the launcher, marked experimental |
+| **Frame rate** | the game's own 30 fps, or **60 fps** on macOS 26 or later: a native Metal renderer (no MoltenVK) plus MetalFX frame generation, one generated frame between each two of the game's. Steady 60 on an M1 MacBook Air at 1280x720 and 1920x1200 |
 | **Picture** | render at 360p to 1080p, upscaled by MetalFX to your screen; 16:9 with thin bars, true 16:10 widescreen, zoom or stretch; output resolution; FXAA and sharpening |
 | **Heat** | presets from **Cool & quiet** to **Quality**; the default keeps the fanless MacBook Air steady |
 | **Controls** | Xbox, PlayStation (DualShock 4, DualSense) and other controllers macOS supports, with Xbox/PlayStation or Wii U button layout and analog throttle and brake; keyboard; both remappable |
@@ -180,7 +181,13 @@ or convert it to `.wua` in Cemu as above.
 
 - **Tested on one Mac only:** an M1 MacBook Air (8 GB, fanless), macOS 26. Other Macs should work,
   but nobody has tried them yet.
-- **30 fps.** The 60 fps mode is experimental: on the M1 it runs slower and hotter than 30.
+- **60 fps is frame generation.** The game itself still runs at 30 (as on the Wii U), so controls
+  respond as at 30, and generated frames can smear a little at the screen edges in fast turns.
+  It needs macOS 26 or later (older macOS keeps the old, slower 60 fps mode) and was tested in
+  fullscreen. The native Metal renderer is new: if something looks wrong, choose 30 fps.
+- **A rare crash:** "PM4 packet ... runs past the end of its command buffer" (about 2% of test
+  runs, more on some Macs). In the launcher, Advanced -> Game CPU threads -> **One core (most stable)**
+  avoids it, at the cost of some slow-motion in heavy scenes. A fix is being worked on.
 - **Long first build** (45 to 90 minutes), and the first time a new effect appears it can stutter
   for a moment while its shader compiles. Shaders are cached, so later visits are smooth.
 - **Heat:** the fanless Air gets hot in long sessions and macOS slows it down. Use
@@ -189,7 +196,8 @@ or convert it to `.wua` in Cemu as above.
   only with a TV or soundbar that accepts Dolby Digital. Use **Stereo** if anything sounds wrong.
 - **Offline only:** online play, Autolog and other network features don't work.
 - **No GamePad screen:** the Wii U GamePad's second screen (map, co-driver features) is not shown.
-- **One game version:** only the USA base game is tested. Europe, Japan and updates are not.
+- **One game version:** only the USA base game is tested. Europe and Japan are not. A `.wua` that
+  also holds the game's update should work: the update is left out (the port is made from the base game).
 - **Apple silicon only.** Intel Macs are not supported. The code also builds on Windows, but that
   is not packaged or supported here.
 - **Not notarized:** the apps are built and signed on your own Mac, so macOS may ask once before
@@ -256,8 +264,9 @@ the content) so it can be removed.
 - [h264bsd](https://github.com/oneam/h264bsd) (Apache 2.0): H.264 decoding for the game's movies.
 - [Aften](https://aften.sourceforge.net) (LGPL 2.1): the Dolby Digital encoder, vendored in
   `tools/wiiu/aften` with its licence and changes noted.
-- [MoltenVK](https://github.com/KhronosGroup/MoltenVK) and the LunarG Vulkan SDK, and
-  [SDL](https://github.com/libsdl-org/SDL).
+- [MoltenVK](https://github.com/KhronosGroup/MoltenVK) and the LunarG Vulkan SDK,
+  [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) (Apache 2.0, shaders for the native
+  Metal renderer) and [SDL](https://github.com/libsdl-org/SDL).
 - [Cemu](https://github.com/cemu-project/Cemu) and [Dumpling](https://github.com/emiyl/dumpling),
   for getting your own game onto your Mac.
 - The static-recompilation ports that showed the way, among them
@@ -278,4 +287,4 @@ Criterion Games, Nintendo or Apple.
 **Rights holders:** to have anything here taken down, open an issue. It will be taken down on
 request, without dispute.
 
-<sub>Made with the help of Claude Code and Gemini Neon (in Antigravity).</sub>
+<sub>Made with the help of Claude Code, Codex (GPT) and Gemini Neon (in Antigravity).</sub>
