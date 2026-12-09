@@ -64,6 +64,33 @@ export TTT2_FPS="${TTT2_FPS:-30}"
 # NFS_INTERP_SCALE=0.5..1 sets the generation size. (TTT2_GPU=vulkan: the old MoltenVK renderer, unsupported.)
 export TTT2_GPU="${TTT2_GPU:-metal}"
 MACOS_MAJOR="$(sw_vers -productVersion 2>/dev/null | cut -d. -f1)"
+# Experimental: the game itself at 60 (NFS_TRUE60: its 1/30 s step becomes 1/60, a frame every display refresh).
+# 2026-12-09, M1 Air at 1280x720: 58-60 real frames/s while driving, game speed and car physics unchanged.
+#   true60  = 60 real frames.
+#   true120 = 60 real + MetalFX frame generation = 120 shown: for 120 Hz screens and Pro/Max chips (on the M1 Air it
+#             overloads the GPU: about 42 real frames/s). macOS 26 or later, else true 60.
+case "$TTT2_FPS" in
+  true60|true120)
+    if [ "$TTT2_GPU" = metal ]; then
+      MODE="$TTT2_FPS"
+      export NFS_TRUE60=1 TTT2_FPS=60
+      if [ "$MODE" = true120 ]; then
+        if [ "${MACOS_MAJOR:-0}" -ge 26 ] 2>/dev/null; then
+          export NFS_METALFX_INTERP=1 NFS_METAL_PRESENT_THREAD=1 NFS_METALFX_PRESET=off
+          case "$TTT2_SCALE" in 1) NFS_INTERP_DEFAULT=1 ;; 1.5) NFS_INTERP_DEFAULT=0.67 ;; *) NFS_INTERP_DEFAULT=0.5 ;; esac
+          export NFS_INTERP_SCALE="${NFS_INTERP_SCALE:-$NFS_INTERP_DEFAULT}"
+          echo "True 120 (experimental): the game at 60 + MetalFX frame interpolation"
+        else
+          echo "True 120 needs macOS 26 or later (MetalFX frame interpolation): playing at true 60"
+        fi
+      else
+        echo "True 60 (experimental): the game at 60"
+      fi
+    else
+      export TTT2_FPS=30
+    fi
+    ;;
+esac
 if [ "$TTT2_FPS" = 120 ] && [ "$TTT2_GPU" = metal ]; then
   export TTT2_FPS=30
   if [ "${MACOS_MAJOR:-0}" -ge 26 ] 2>/dev/null; then

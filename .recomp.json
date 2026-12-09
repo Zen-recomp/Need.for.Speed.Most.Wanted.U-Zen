@@ -17,7 +17,7 @@
   "maintainers": [{ "name": "Zen-recomp", "link": "https://github.com/Zen-recomp" }],
   "help": [
     "Testing on faster Macs (M-Pro, M-Max, Macs with a fan)",
-    "A true 60 fps game loop (60 fps today is MetalFX frame generation)",
+    "Play-testing the experimental True 60 / True 120 (the game itself at 60) on 120 Hz Macs",
     "Other releases and updates (Europe, Japan)"
   ],
   "tags": ["apple-silicon", "metalfx", "byo-game"],

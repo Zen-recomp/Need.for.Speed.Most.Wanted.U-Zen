@@ -201,6 +201,8 @@ enum PictureShape: String, CaseIterable, Identifiable, Equatable {
 enum FrameRateMode: String, CaseIterable, Identifiable, Equatable {
     case fps30 = "30"
     case fps60 = "120" // 120 = one in-between frame = 60 shown
+    case true60 = "true60" // the game itself at 60 (experimental)
+    case true120 = "true120" // the game at 60 + one in-between frame = 120 shown (experimental)
 
     var id: String { rawValue }
 
@@ -208,11 +210,18 @@ enum FrameRateMode: String, CaseIterable, Identifiable, Equatable {
         switch self {
         case .fps30: return "30 fps"
         case .fps60: return "60 fps (frame generation, macOS 26+)"
+        case .true60: return "True 60 fps (experimental)"
+        case .true120: return "True 120 fps (experimental, 120 Hz screens)"
         }
     }
 
     static func from(envValue: String?) -> FrameRateMode {
-        envValue == "120" ? .fps60 : .fps30
+        switch envValue {
+        case "120": return .fps60
+        case "true60": return .true60
+        case "true120": return .true120
+        default: return .fps30
+        }
     }
 }
 
@@ -1391,7 +1400,7 @@ struct ContentView: View {
             Section {
                 SettingRow(
                     title: "Frame rate",
-                    subtitle: "30 is the game's own (recommended); 60 (experimental) adds in-between frames, may stutter and runs hotter"
+                    subtitle: "30 is the game's own. 60 adds generated frames. True 60 runs the game itself at 60 (experimental). True 120 adds generated frames on top (experimental: 120 Hz screens, Pro/Max chips)"
                 ) {
                     Picker("", selection: $model.settings.frameRate) {
                         ForEach(FrameRateMode.allCases) { fps in
@@ -1399,8 +1408,8 @@ struct ContentView: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.segmented)
-                    .fixedSize()
+                    .pickerStyle(.menu)
+                    .frame(maxWidth: 285, alignment: .trailing)
                 }
 
                 SettingRow(

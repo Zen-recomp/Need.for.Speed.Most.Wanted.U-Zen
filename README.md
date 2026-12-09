@@ -56,6 +56,15 @@ edges, and please report what you find in the issues.
 - **Lighter on the GPU.** The Wii U GamePad's second screen, which nobody sees, is no longer drawn,
   and car reflections update every other frame. That saves about 2 ms a frame and some heat.
 - FXAA, sharpening, zoom-fill and VSync all work with the new renderer.
+- **True 60 and True 120 (experimental):** **Frame rate → True 60 fps** runs the game itself at 60
+  instead of 30: its 1/30 s step becomes 1/60 (as in the PC version of the game) and it shows a frame
+  every display refresh. On an M1 MacBook Air at 1280x720 (render scale 1x): 58-60 real frames/s while
+  driving, with game speed and car physics unchanged (the same acceleration, second by second, as at
+  30). When a Mac cannot keep 60 the game slows down slightly (about 3% at 51-57 frames/s).
+  **True 120 fps** adds MetalFX frame generation on top (macOS 26 or later): 120 frames shown, for
+  120 Hz screens on Pro/Max chips. On an M1 Air it overloads the GPU (about 42 real frames/s), and a
+  60 Hz screen cannot show 120. Not yet play-tested: please report anything that looks too fast or slow
+  (drifts, traffic, cops, cutscenes, menus).
 - **Ultrawide (experimental):** **Picture shape → 21:9 ultrawide** or **32:9 super ultrawide**. The
   game shows more at the sides (Hor+) and the HUD keeps its shape. Untested on a real ultrawide
   monitor: if something looks wrong (pop-in at the edges, menus or effects not covering the screen),
@@ -207,7 +216,7 @@ or convert it to `.wua` in Cemu as above.
 | | |
 |---|---|
 | **App** | NFS Most Wanted.app in Applications, with a one-page launcher: settings, controls, saves, **Play**. Runs in macOS Game Mode |
-| **Frame rate** | the game's own 30 fps, or **60 fps** on macOS 26 or later: MetalFX frame generation, one generated frame between each two of the game's. Steady 60 on an M1 MacBook Air at 1280x720 and 1920x1200 |
+| **Frame rate** | the game's own 30 fps, or **60 fps** on macOS 26 or later: MetalFX frame generation, one generated frame between each two of the game's. Steady 60 on an M1 MacBook Air at 1280x720 and 1920x1200. Experimental: **True 60** (the game itself at 60) and **True 120** (true 60 + frame generation) |
 | **Picture** | render at 360p to 1080p, upscaled by MetalFX to your screen; 16:9 with thin bars, true 16:10 widescreen, 21:9 and 32:9 ultrawide (experimental), zoom or stretch; output resolution; FXAA and sharpening |
 | **Heat** | presets from **Cool & quiet** to **Quality**; the default keeps the fanless MacBook Air steady |
 | **Controls** | Xbox, PlayStation (DualShock 4, DualSense) and other controllers macOS supports, with Xbox/PlayStation or Wii U button layout and analog throttle and brake; keyboard; both remappable |
@@ -248,7 +257,7 @@ or convert it to `.wua` in Cemu as above.
 
 This port was built with only an M1 MacBook Air to test on, so it could only go as far as that Mac
 allows. If you have a more powerful Mac (Pro or Max chips, more memory, a fan), please **fork it and
-optimize it**: a true 60 fps mode, higher resolutions, fewer stutters, other game versions, and
+optimize it**: True 60 and True 120 on faster Macs and 120 Hz screens, higher resolutions, fewer stutters, other game versions, and
 anything else. Pull requests are welcome.
 
 ## Build it by hand
