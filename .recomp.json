@@ -1,6 +1,6 @@
 {
   "$schema": "https://recomp.fyi/schema/v1.json",
-  "game": "Need for Speed: Most Wanted U (2012)",
+  "game": "Need for Speed: Most Wanted U",
   "system": "Wii U",
   "type": "recomp",
   "original": {
@@ -11,15 +11,32 @@
   },
   "project": "Zen Recomp",
   "status": "playable",
-  "targets": ["macOS"],
+  "targets": [
+    "macOS"
+  ],
   "toolchain": "Golden-Fist-Launcher",
   "approach": "Static recompilation of Hawaii.rpx to C++, built on the user's Mac; built-in Metal renderer (Wii U GPU translated straight to Metal) with MetalFX upscaling, and MetalFX frame generation for 60 fps",
-  "maintainers": [{ "name": "Zen-recomp", "link": "https://github.com/Zen-recomp" }],
+  "maintainers": [
+    {
+      "name": "Zen-recomp",
+      "link": "https://github.com/Zen-recomp"
+    }
+  ],
+  "links": [
+    {
+      "url": "https://github.com/Zen-recomp/nfs-mw-u-runtime",
+      "label": "Runtime source: fork of Golden-Fist-Launcher, one commit per area (Metal renderer, Cafe OS, GX2)"
+    }
+  ],
   "help": [
     "Testing on faster Macs (M-Pro, M-Max, Macs with a fan)",
     "Play-testing the experimental True 60 / True 120 (the game itself at 60) on 120 Hz Macs",
     "Other releases and updates (Europe, Japan)"
   ],
-  "tags": ["apple-silicon", "metalfx", "byo-game"],
-  "notes": "Beta. Open world, races and saves at the game's own 30 fps on an M1 MacBook Air. One-line Terminal install builds it from your own .wua. 60 fps on macOS 26+ via a built-in Metal renderer and MetalFX frame generation (steady on an M1 Air). Dolby Digital 5.1 is experimental. Offline only, no GamePad screen. The sha1 is of code/Hawaii.rpx."
+  "tags": [
+    "apple-silicon",
+    "metalfx",
+    "byo-game"
+  ],
+  "notes": "Beta. The Wii U edition of Need for Speed: Most Wanted (2012). Open world, races and saves at the game's own 30 fps on an M1 MacBook Air. One-line Terminal install builds it from your own .wua. 60 fps on macOS 26+ via a built-in Metal renderer and MetalFX frame generation (steady on an M1 Air). Dolby Digital 5.1 is experimental. Offline only, no GamePad screen. The sha1 is of code/Hawaii.rpx."
 }
