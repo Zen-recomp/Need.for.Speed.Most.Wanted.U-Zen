@@ -3,10 +3,12 @@
 **Zen Recomp: Need for Speed: Most Wanted (2012), the Wii U edition *Most Wanted U*, running natively on
 Apple silicon Macs.**
 
-The game's own PowerPC code is statically recompiled to C++ and built for your Mac: no emulator,
-no Wine, no virtual machine. Cafe OS is reimplemented natively, the GPU is drawn by a native Metal
-renderer with MetalFX upscaling (and MetalFX frame generation for 60 fps on macOS 26 or later), and a
-launcher holds all of the port's options.
+The game's own PowerPC code is statically recompiled to C++ and built for your Mac as an Apple silicon
+program: no emulator, no Rosetta, no Wine, no virtual machine. That is the native part. Cafe OS (the
+Wii U's system) is reimplemented in the port. Graphics go through a built-in Metal renderer: like every
+recompilation, it translates the Wii U GPU's commands and shaders to Metal as the game runs, directly,
+without Vulkan or MoltenVK in between. MetalFX upscales the picture (and adds frame generation for 60
+fps on macOS 26 or later), and a launcher holds all of the port's options.
 
 > **This repository contains no part of the game.** You build it on your own Mac from your own
 > copy of Need for Speed: Most Wanted U (2012). Nothing it builds is meant to be shared.
@@ -46,9 +48,9 @@ edges, and please report what you find in the issues.
 
 ## What's new
 
-**December 2026: native Metal renderer and 60 fps**
+**December 2026: built-in Metal renderer and 60 fps**
 
-- **Native Metal renderer.** The game no longer goes through Vulkan/MoltenVK: it has its own Metal
+- **Built-in Metal renderer.** The game no longer goes through Vulkan/MoltenVK: it has its own Metal
   renderer, so frames come out steadier and cost the GPU much less. It is used at 30 and 60 fps.
 - **60 fps on macOS 26 or later.** The game runs at its own 30 fps and MetalFX frame generation adds a
   frame between each pair. Tested by driving on an M1 MacBook Air at 1920x1200 (16:10): steady 60.
@@ -242,7 +244,7 @@ or convert it to `.wua` in Cemu as above.
 - **60 fps is frame generation.** The game itself still runs at 30 (as on the Wii U), so controls
   respond as at 30, and generated frames can smear a little at the screen edges in fast turns.
   It needs macOS 26 or later (on older macOS the game plays at 30) and was tested in fullscreen.
-- **New renderer:** the native Metal renderer replaced Vulkan/MoltenVK for 30 and 60 fps (all
+- **New renderer:** the built-in Metal renderer replaced Vulkan/MoltenVK for 30 and 60 fps (all
   launcher settings carried over: FXAA, sharpening, zoom-fill, VSync, car-reflection throttle).
   If something draws wrong that looked right before, please open an issue.
 - **A rare crash:** "PM4 packet ... runs past the end of its command buffer" (about 2% of test
@@ -294,9 +296,10 @@ removes the build files and tools afterwards (then play from the app, which carr
   engine code lives there, one commit per area** (Cafe OS, GX2, the Metal renderer, audio, input,
   camera hooks), so it can be read and reviewed on GitHub. It reads `code/Hawaii.rpx` from your copy,
   translates its PowerPC code to C++ on your Mac (about 370 MB) and compiles the game.
-- The fork adds what Need for Speed needs: Cafe OS services, the GX2 graphics paths it uses, a native
-  Metal renderer (the Wii U's GPU commands drawn straight with Metal, shaders translated with
-  SPIRV-Cross), H.264 movies ([h264bsd](https://github.com/oneam/h264bsd)), audio, MetalFX upscaling
+- The fork adds what Need for Speed needs: Cafe OS services, the GX2 graphics paths it uses, a built-in
+  Metal renderer (it translates the Wii U's GPU commands to Metal at run time, and its shaders from Latte
+  to Metal through SPIR-V with SPIRV-Cross; a translation layer like DXMT or KosmicKrisp, but made for
+  this one game and with no other graphics API in between), H.264 movies ([h264bsd](https://github.com/oneam/h264bsd)), audio, MetalFX upscaling
   and frame generation, widescreen, input
   and controller mapping, and Mac-specific speed and heat work.
 - `mac/launcher/` is the SwiftUI launcher, `mac/run_wiiu.sh` starts the game with its settings,
@@ -330,8 +333,8 @@ the content) so it can be removed.
 - [Aften](https://aften.sourceforge.net) (LGPL 2.1): the Dolby Digital encoder, vendored in
   `tools/wiiu/aften` with its licence and changes noted.
 - [MoltenVK](https://github.com/KhronosGroup/MoltenVK), the Vulkan headers and loader, shaderc,
-  [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) (Apache 2.0, shaders for the native
-  Metal renderer) and [SDL](https://github.com/libsdl-org/SDL).
+  [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) (Apache 2.0, shaders for the Metal
+  renderer) and [SDL](https://github.com/libsdl-org/SDL).
 - [Cemu](https://github.com/cemu-project/Cemu) and [Dumpling](https://github.com/emiyl/dumpling),
   for getting your own game onto your Mac.
 - The static-recompilation ports that showed the way, among them

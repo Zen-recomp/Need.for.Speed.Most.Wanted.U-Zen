@@ -13,7 +13,7 @@
   "status": "playable",
   "targets": ["macOS"],
   "toolchain": "Golden-Fist-Launcher",
-  "approach": "Static recompilation of Hawaii.rpx to C++, built on the user's Mac; native Metal renderer with MetalFX upscaling, and MetalFX frame generation for 60 fps",
+  "approach": "Static recompilation of Hawaii.rpx to C++, built on the user's Mac; built-in Metal renderer (Wii U GPU translated straight to Metal) with MetalFX upscaling, and MetalFX frame generation for 60 fps",
   "maintainers": [{ "name": "Zen-recomp", "link": "https://github.com/Zen-recomp" }],
   "help": [
     "Testing on faster Macs (M-Pro, M-Max, Macs with a fan)",
@@ -21,5 +21,5 @@
     "Other releases and updates (Europe, Japan)"
   ],
   "tags": ["apple-silicon", "metalfx", "byo-game"],
-  "notes": "Beta. Open world, races and saves at the game's own 30 fps on an M1 MacBook Air. One-line Terminal install builds it from your own .wua. 60 fps on macOS 26+ via a native Metal renderer and MetalFX frame generation (steady on an M1 Air). Dolby Digital 5.1 is experimental. Offline only, no GamePad screen. The sha1 is of code/Hawaii.rpx."
+  "notes": "Beta. Open world, races and saves at the game's own 30 fps on an M1 MacBook Air. One-line Terminal install builds it from your own .wua. 60 fps on macOS 26+ via a built-in Metal renderer and MetalFX frame generation (steady on an M1 Air). Dolby Digital 5.1 is experimental. Offline only, no GamePad screen. The sha1 is of code/Hawaii.rpx."
 }
