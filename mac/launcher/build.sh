@@ -128,6 +128,7 @@ printf '%s\n' "$ROOT" > "$RES_DIR/repo_root.txt"
 
 # 4. Optional app icon if present (mac/make_app.sh currently uses none).
 ICON_PLIST_ENTRY=""
+[ -f "$SCRIPT_DIR/ZenLogo.png" ] && cp -f "$SCRIPT_DIR/ZenLogo.png" "$RES_DIR/ZenLogo.png"  # (Zen Recomp logo, header)
 if [ -f "$SCRIPT_DIR/AppIcon.icns" ]; then
   cp -f "$SCRIPT_DIR/AppIcon.icns" "$RES_DIR/AppIcon.icns"
   ICON_PLIST_ENTRY=$'    <key>CFBundleIconFile</key>\n    <string>AppIcon</string>\n'

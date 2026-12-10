@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/zen-logo-white.png">
+    <img src="docs/images/zen-logo.png" alt="Zen Recomp" width="120">
+  </picture>
+</p>
+
 # Need.for.Speed.Most.Wanted.U-Zen
 
 **Zen Recomp: Need for Speed: Most Wanted (2012), the Wii U edition *Most Wanted U*, running natively on

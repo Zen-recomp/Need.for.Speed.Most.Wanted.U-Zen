@@ -1356,15 +1356,32 @@ struct ContentView: View {
         .background(accentOrange.opacity(0.08))
     }
 
+    private var zenLogo: NSImage? {
+        guard let url = Bundle.main.url(forResource: "ZenLogo", withExtension: "png"),
+              let image = NSImage(contentsOf: url) else { return nil }
+        image.isTemplate = true
+        return image
+    }
+
     private var headerBar: some View {
         HStack(spacing: 12) {
             ZStack {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(accentOrange.opacity(0.16))
                     .frame(width: 40, height: 40)
-                Image(systemName: "car.fill")
-                    .font(.title2)
-                    .foregroundStyle(accentOrange)
+                if let logo = zenLogo {
+                    // Zen Recomp's ens\u{014D} (a template image: tinted like the rest of the launcher).
+                    Image(nsImage: logo)
+                        .renderingMode(.template)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: 30, height: 30)
+                        .foregroundStyle(accentOrange)
+                } else {
+                    Image(systemName: "car.fill")
+                        .font(.title2)
+                        .foregroundStyle(accentOrange)
+                }
             }
 
             VStack(alignment: .leading, spacing: 2) {
