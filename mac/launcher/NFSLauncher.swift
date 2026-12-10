@@ -310,6 +310,7 @@ struct LauncherSettings: Equatable {
     var sharpening: SharpeningMode = .off
     var pictureShape: PictureShape = .bars16x9
     var outputResolution: String = "native"
+    var metalFXUpscale: Bool = true
     var frameRate: FrameRateMode = .fps30
     var metalHUD: Bool = false
     var vsync: VSyncMode = .off
@@ -371,6 +372,7 @@ struct LauncherSettings: Equatable {
         s.antiAliasing = .from(envValue: values["NFS_AA"])
         s.sharpening = .from(envValue: values["NFS_SHARPEN"])
         s.pictureShape = .from(fill: values["NFS_FILL"], aspect: values["NFS_ASPECT"])
+        s.metalFXUpscale = (values["NFS_METALFX"] != "0")
         s.outputResolution = OutputResolution.nearest(to: values["NFS_METALFX_OUT"] ?? "native", aspect: s.pictureShape.aspectValue)
         s.frameRate = .from(envValue: values["TTT2_FPS"])
         s.metalHUD = (values["NFS_METAL_HUD"] == "1")
@@ -393,7 +395,7 @@ struct LauncherSettings: Equatable {
             "# Written by NFS Most Wanted Launcher \(stamp). Delete this file for the defaults.",
             "NFS_CUBE_THROTTLE=\(graphicsPreset.cubeThrottle)",
             "NFS_ANISO=\(graphicsPreset.aniso)",
-            "NFS_METALFX=1",
+            "NFS_METALFX=\(metalFXUpscale ? "1" : "0")",
             "NFS_METALFX_PRESET=\(resolution.rawValue)",
             "TTT2_SCALE=\(resolution.scale)",
             "NFS_AA=\(antiAliasing.rawValue)",
@@ -1497,6 +1499,15 @@ struct ContentView: View {
                 }
 
                 SettingRow(
+                    title: "MetalFX upscaling",
+                    subtitle: "Off: the game's picture is stretched to the screen without MetalFX (softer, slightly cooler)"
+                ) {
+                    Toggle("", isOn: $model.settings.metalFXUpscale)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                }
+
+                SettingRow(
                     title: "Output resolution",
                     subtitle: "What MetalFX upscales to (\(model.settings.pictureShape.aspectValue)). Lower = cooler, a bit softer; never larger than the screen"
                 ) {
@@ -1508,6 +1519,7 @@ struct ContentView: View {
                     .labelsHidden()
                     .pickerStyle(.menu)
                     .frame(maxWidth: 285, alignment: .trailing)
+                    .disabled(!model.settings.metalFXUpscale)
                 }
             } header: {
                 Label("Display", systemImage: "display")
