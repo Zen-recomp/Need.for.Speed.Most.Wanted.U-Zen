@@ -116,7 +116,12 @@ CMAKE_ARGS=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DNFS_PROBE=ON
             -DCMAKE_PREFIX_PATH="$(brew --prefix)" ${SPIRV_CROSS_ARG[@]+"${SPIRV_CROSS_ARG[@]}"})
 
 say "Tools: recompiler + .wua extractor"
-cmake -S "$W/tekken" -B "$BUILD" "${CMAKE_ARGS[@]}"
+# After mac/cleanup_build.sh the cache still names the deleted game_wiiu/gen: configure the tools without it
+# (else "include could not find .../gen/sources.cmake" on every update after an install).
+TOOLS_ARGS=()
+CACHED_GEN="$(sed -n 's/^TTT2_GENERATED_DIR:PATH=//p' "$BUILD/CMakeCache.txt" 2>/dev/null || true)"
+if [ -n "$CACHED_GEN" ] && [ ! -f "$CACHED_GEN/sources.cmake" ]; then TOOLS_ARGS=(-DTTT2_GENERATED_DIR=); fi
+cmake -S "$W/tekken" -B "$BUILD" "${CMAKE_ARGS[@]}" ${TOOLS_ARGS[@]+"${TOOLS_ARGS[@]}"}
 cmake --build "$BUILD" --target cafe-recomp wua_extract -j "$JOBS"
 
 say "Game code"
