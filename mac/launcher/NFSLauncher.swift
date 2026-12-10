@@ -785,6 +785,10 @@ final class LauncherModel: ObservableObject {
     @Published var showPadMap = false
     @Published var showKeyMap = false
     @Published var confirmNewGame = false
+    // Updates: the newest release on GitHub vs this folder's (git) version. Checked once at start, in the background.
+    @Published var updateSummary: String?
+    @Published var updateCount = 0
+    @Published var confirmUpdate = false
 
     private var isLoading = false
     private var keyMonitor: Any?
@@ -894,7 +898,71 @@ final class LauncherModel: ObservableObject {
         checkedCandidates = resolved.checked
         if resolved.root != nil {
             loadSettings()
+            checkForUpdate()
         }
+    }
+
+    // MARK: Updates
+
+    /// Runs git in the repository and returns its trimmed output (nil on failure or after `timeout` seconds).
+    nonisolated static func git(_ root: URL, _ args: [String], timeout: TimeInterval = 30) -> String? {
+        guard FileManager.default.isExecutableFile(atPath: "/usr/bin/git") else { return nil }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+        p.arguments = ["-C", root.path] + args
+        p.environment = ProcessInfo.processInfo.environment.merging(["GIT_TERMINAL_PROMPT": "0"]) { _, b in b }
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = FileHandle.nullDevice
+        p.standardInput = FileHandle.nullDevice
+        do { try p.run() } catch { return nil }
+        let deadline = Date().addingTimeInterval(timeout)
+        while p.isRunning && Date() < deadline { usleep(100_000) }
+        if p.isRunning { p.terminate(); return nil }
+        guard p.terminationStatus == 0 else { return nil }
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    func checkForUpdate() {
+        guard let root = repoRoot,
+              FileManager.default.fileExists(atPath: root.appendingPathComponent(".git").path) else { return }
+        Task.detached(priority: .utility) {
+            guard LauncherModel.git(root, ["fetch", "-q", "origin", "main"], timeout: 45) != nil,
+                  let countText = LauncherModel.git(root, ["rev-list", "--count", "HEAD..FETCH_HEAD"]),
+                  let count = Int(countText), count > 0 else { return }
+            let subject = LauncherModel.git(root, ["log", "-1", "--format=%s", "FETCH_HEAD"]) ?? ""
+            await MainActor.run {
+                self.updateCount = count
+                self.updateSummary = subject
+            }
+        }
+    }
+
+    /// Opens Terminal on mac/update.sh (progress stays visible; the app is rebuilt, so the launcher quits).
+    func startUpdate() {
+        guard let root = repoRoot, !isRunning, !isPreparing else { return }
+        if BundleHelper.isBundledGameRunning(bundleURL: Bundle.main.bundleURL) {
+            statusNote = "Quit the game first"
+            return
+        }
+        let quote: (String) -> String = { "'" + $0.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        // The newest mac/update.sh from GitHub (so a fix to the updater reaches everyone), else the local copy.
+        let r = quote(root.path)
+        let script = "#!/bin/bash\nclear\nU=\"${TMPDIR:-/tmp}/nfs-update.sh\"\n"
+            + "git -C " + r + " fetch -q origin main && git -C " + r + " show FETCH_HEAD:mac/update.sh > \"$U\" "
+            + "|| cp " + quote(root.appendingPathComponent("mac/update.sh").path) + " \"$U\"\n"
+            + "ZEN_ROOT=" + r + " bash \"$U\" " + quote(Bundle.main.bundleURL.path) + "\n"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("NFS Most Wanted Update.command")
+        do {
+            try script.write(to: url, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        } catch {
+            statusNote = "Could not start the update"
+            return
+        }
+        NSWorkspace.shared.open(url)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { NSApp.terminate(nil) }
     }
 
     func loadSettings() {
@@ -1250,11 +1318,42 @@ struct ContentView: View {
     private var launcherBody: some View {
         VStack(spacing: 0) {
             headerBar
+            if let summary = model.updateSummary {
+                updateBanner(summary)
+            }
             Divider()
             settingsForm
             Divider()
             footerBar
         }
+    }
+
+    private func updateBanner(_ summary: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "arrow.down.circle.fill")
+                .foregroundStyle(accentOrange)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Update available")
+                    .font(.callout.weight(.semibold))
+                Text(summary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            Spacer()
+            Button("Update\u{2026}") { model.confirmUpdate = true }
+                .disabled(model.isRunning || model.isPreparing)
+                .confirmationDialog("Update to the newest version?", isPresented: $model.confirmUpdate) {
+                    Button("Back up save and update") { model.startUpdate() }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Your saved game is backed up to Documents/NFS Most Wanted Saves and kept. The old build is deleted and the game is built again from your own game file: 20-40 minutes in a Terminal window. The launcher closes and reopens when it is done.")
+                }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(accentOrange.opacity(0.08))
     }
 
     private var headerBar: some View {
