@@ -102,6 +102,14 @@ if [ "$TTT2_FPS" = 120 ] && [ "$TTT2_GPU" = metal ]; then
     echo "60 fps needs macOS 26 or later (MetalFX frame interpolation): playing at 30 fps"
   fi
 fi
+# 30 fps steadiness (2026-12-10, M1 Air, hot, tester 12 min incl. police chases: 66 of 72 ten-second windows at
+# 29.9-30.0 fps, worst 28.8; before, dips to 24-27). NFS_GX2_DL_NOLOCK: the game's three draw-list threads no longer
+# queue on one lock. NFS_ADAPTIVE_FLIP (game's own 30 only): a frame done just after its refresh shows at once
+# instead of a whole refresh later (50 ms). Set either to 0 to undo.
+export NFS_GX2_DL_NOLOCK="${NFS_GX2_DL_NOLOCK:-1}"
+if [ "$TTT2_FPS" = 30 ] && [ -z "${NFS_METALFX_INTERP-}" ] && [ -z "${NFS_TRUE60-}" ]; then
+  export NFS_ADAPTIVE_FLIP="${NFS_ADAPTIVE_FLIP:-1}"
+fi
 # Three cores in parallel (2026-12-07: the 0xCD crash was our zlib stream keying, fixed; Mac 2/2 x 240 s clean, main
 # thread gets 47% of a core instead of 28% = less slow-motion in heavy scenes, ~+6 C). NFS_LOCK_SPLIT=one = old mode.
 export NFS_LOCK_SPLIT="${NFS_LOCK_SPLIT:-g120}"
