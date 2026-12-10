@@ -17,6 +17,8 @@ APP="${1:-}"
 GW="$ROOT/game_wiiu"
 say() { printf '\n== %s\n' "$*"; }
 die() { printf '\nERROR: %s\n' "$*" >&2; printf 'Your saved game is safe. Close this window when done.\n' >&2; exit 1; }
+mkdir -p "$GW/logs" && exec > >(tee -a "$GW/logs/update.log") 2>&1  # (also kept in game_wiiu/logs/update.log)
+echo "Update started $(date '+%Y-%m-%d %H:%M')"
 for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)" && break; done
 
 say "Waiting for the game to close"
