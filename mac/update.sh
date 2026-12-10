@@ -9,6 +9,8 @@
 #   3. deletes the old build (game_wiiu/gen and tools/wiiu/tekken/build-mac) for a clean build
 #   4. builds again from your own game (the .wua in game_wiiu/game_path.txt): 20-40 minutes on an M1
 #   5. rebuilds the app, frees the build files like the installer does, and opens the game's launcher
+# Quick update: when only the launcher, the run script or the docs changed (same runtime, same build), steps 3-5
+# become "rebuild the launcher inside the existing app" (about a minute). Anything else: the full clean build.
 # The game is never downloaded: it is built from your copy, on this Mac.
 set -euo pipefail
 # ZEN_ROOT: the game folder when this script runs from elsewhere (the launcher runs the newest copy from GitHub).
@@ -48,6 +50,28 @@ pgrep -x ttt2 >/dev/null && die "the game is still running: quit it, then press 
 GAME="$(tr -d '\r\n' < "$GW/game_path.txt" 2>/dev/null || true)"
 [ -n "$GAME" ] && [ -e "$GAME" ] || die "your game file was not found (game_wiiu/game_path.txt: '${GAME:-empty}'). Put it back, or run the Zen Installer again."
 
+say "Checking what changed"
+git -C "$ROOT" fetch -q origin main || die "could not download the update (internet connection?)"
+OLD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo none)"
+[ -n "$APP" ] || APP="$HOME/Applications/NFS Most Wanted.app"
+# Files whose change never needs the game rebuilt (the runtime pin tools/wiiu/runtime_commit.txt is not one of them).
+quick_ok() {
+  case "$1" in
+    mac/launcher/NFSLauncher.swift|mac/launcher/ZenLogo.png|mac/launcher/AppIcon.icns|mac/launcher/AppIcon_1024.png) ;;
+    mac/run_wiiu.sh|mac/update.sh|quick-install.sh|README.md|LICENSE|*.md|docs/*|.github/*|tools/installer/*) ;;
+    *) return 1 ;;
+  esac
+}
+MODE=full
+if [ "$OLD" != none ] && git -C "$ROOT" merge-base --is-ancestor "$OLD" FETCH_HEAD 2>/dev/null \
+   && [ -x "$APP/Contents/MacOS/ttt2" ] && [ -f "$APP/Contents/MacOS/NFSLauncher" ] && command -v swiftc >/dev/null; then
+  MODE=quick
+  while IFS= read -r f; do [ -z "$f" ] || quick_ok "$f" || { MODE=full; echo "Needs a full build: $f changed"; break; }; done \
+    < <(git -C "$ROOT" diff --name-only "$OLD" FETCH_HEAD)
+fi
+if [ "$MODE" = quick ]; then STEPS=3; echo "Quick update: the game itself is unchanged, only the launcher is rebuilt."
+else echo "Full update: the game is rebuilt from your copy (20-40 minutes)."; fi
+
 step "Backing up your saved game"
 if [ -d "$GW/save" ] && [ -n "$(ls -A "$GW/save" 2>/dev/null)" ]; then
   B="$HOME/Documents/NFS Most Wanted Saves/$(date '+%Y-%m-%d %H.%M.%S') before update"
@@ -61,13 +85,34 @@ else
   echo "No saved game yet."
 fi
 
-step "Downloading the newest release"
-OLD="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo none)"
-git -C "$ROOT" fetch -q origin main || die "could not download the update (internet connection?)"
+step "Installing the newest release"
 git -C "$ROOT" checkout -q -B main FETCH_HEAD
 git -C "$ROOT" branch -q -u origin/main main 2>/dev/null || true
 git -C "$ROOT" reset -q --hard FETCH_HEAD
-echo "Updated $OLD -> $(git -C "$ROOT" log --oneline -1)"
+echo "Updated ${OLD:0:7} -> $(git -C "$ROOT" log --oneline -1)"
+
+if [ "$MODE" = quick ]; then
+  step "Rebuilding the launcher (the game stays as it is)"
+  L="$ROOT/mac/launcher"; T="$(mktemp -d)"
+  SDK="$(xcrun --show-sdk-path 2>/dev/null || true)"
+  if swiftc -O -parse-as-library -target "${NFS_SWIFT_TARGET:-arm64-apple-macos13}" ${SDK:+-sdk "$SDK"} \
+       "$L/NFSLauncher.swift" -o "$T/NFSLauncher" >> "$BUILD_LOG" 2>&1; then
+    mv -f "$T/NFSLauncher" "$APP/Contents/MacOS/NFSLauncher"
+    [ -f "$L/ZenLogo.png" ] && cp -f "$L/ZenLogo.png" "$APP/Contents/Resources/ZenLogo.png"
+    [ -f "$L/AppIcon.icns" ] && cp -f "$L/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+    printf '%s\n' "$ROOT" > "$APP/Contents/Resources/repo_root.txt"
+    xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
+    codesign --force --sign - "$APP" >> "$BUILD_LOG" 2>&1 || true
+    touch "$APP"
+    rm -rf "$T"
+    say "Update finished: $(git -C "$ROOT" log --oneline -1)"
+    open "$APP" 2>/dev/null || true
+    echo "You can close this window."
+    exit 0
+  fi
+  rm -rf "$T"
+  echo "The launcher did not compile: doing the full update instead."; MODE=full; STEPS=$((STEP + 4))
+fi
 
 step "Removing the old build"
 rm -rf "$GW/gen" "$ROOT/tools/wiiu/tekken/build-mac"
@@ -77,7 +122,6 @@ step "Building from your game (the long step: 20-40 minutes; the Mac gets warm, 
 bash "$ROOT/mac/setup_wiiu.sh" "$GAME" 2>&1 | progress || die "the build stopped: see game_wiiu/logs/update_build.log"
 
 step "Making the app"
-[ -n "$APP" ] || APP="$HOME/Applications/NFS Most Wanted.app"
 bash "$ROOT/mac/launcher/build.sh" "$APP" >> "$BUILD_LOG" 2>&1 || die "making the app failed: see game_wiiu/logs/update_build.log"
 
 step "Freeing the build files"
