@@ -1349,23 +1349,17 @@ final class LauncherModel: ObservableObject {
 
 private let accentOrange = Color(red: 0.92, green: 0.44, blue: 0.14)
 
+/// One settings row, System Settings style: label on the left, control on the right, explanation on hover.
 struct SettingRow<Control: View>: View {
     let title: String
     let subtitle: String
     @ViewBuilder let control: () -> Control
 
     var body: some View {
-        LabeledContent {
+        LabeledContent(title) {
             control()
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
+        .help(subtitle)
     }
 }
 
@@ -1511,7 +1505,7 @@ struct ContentView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .frame(maxWidth: 285, alignment: .trailing)
+                    .fixedSize()
                 }
 
                 SettingRow(
@@ -1530,7 +1524,7 @@ struct ContentView: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
                     .fixedSize()
                 }
 
@@ -1555,7 +1549,7 @@ struct ContentView: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.menu)
-                        .frame(maxWidth: 285, alignment: .trailing)
+                        .fixedSize()
                     }
 
                     SettingRow(
@@ -1569,7 +1563,7 @@ struct ContentView: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.menu)
-                        .frame(maxWidth: 285, alignment: .trailing)
+                        .fixedSize()
                         .disabled(!model.settings.metalFXUpscale)
                     }
 
@@ -1583,7 +1577,7 @@ struct ContentView: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.segmented)
+                        .pickerStyle(.menu)
                         .fixedSize()
                     }
 
@@ -1597,7 +1591,7 @@ struct ContentView: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.segmented)
+                        .pickerStyle(.menu)
                         .fixedSize()
                     }
 
@@ -1611,7 +1605,7 @@ struct ContentView: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.segmented)
+                        .pickerStyle(.menu)
                         .fixedSize()
                     }
 
@@ -1625,16 +1619,20 @@ struct ContentView: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.segmented)
+                        .pickerStyle(.menu)
                         .fixedSize()
                     }
                 } label: {
-                    Label("Advanced graphics", systemImage: "slider.horizontal.3")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Text("Advanced graphics")
                 }
             } header: {
-                Label("Graphics", systemImage: "sparkles")
+                Text("Graphics")
+            } footer: {
+                Text(model.settings.frameRate == .smooth60
+                     ? "\(model.settings.graphicsPreset.subtitle). Smooth 60 adds a blended in-between frame to the game's 30."
+                     : model.settings.graphicsPreset.subtitle + ".")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
 
             Section {
@@ -1657,11 +1655,11 @@ struct ContentView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .frame(maxWidth: 285, alignment: .trailing)
+                    .fixedSize()
                 }
 
             } header: {
-                Label("Display", systemImage: "display")
+                Text("Display")
             }
 
             Section {
@@ -1685,7 +1683,7 @@ struct ContentView: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.segmented)
+                        .pickerStyle(.menu)
                         .fixedSize()
                     }
 
@@ -1699,16 +1697,14 @@ struct ContentView: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.segmented)
+                        .pickerStyle(.menu)
                         .fixedSize()
                     }
                 } label: {
-                    Label("Advanced", systemImage: "slider.horizontal.3")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Text("Advanced")
                 }
             } header: {
-                Label("Performance", systemImage: "speedometer")
+                Text("Performance")
             }
 
             Section {
@@ -1731,7 +1727,7 @@ struct ContentView: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
                     .fixedSize()
                 }
 
@@ -1779,7 +1775,7 @@ struct ContentView: View {
                     Button("Reset keys") { model.resetKeys() }
                 }
             } header: {
-                Label("Controls", systemImage: "gamecontroller.fill")
+                Text("Controls")
             }
 
             Section {
@@ -1794,10 +1790,10 @@ struct ContentView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .frame(maxWidth: 285, alignment: .trailing)
+                    .fixedSize()
                 }
             } header: {
-                Label("Sound", systemImage: "speaker.wave.3.fill")
+                Text("Sound")
             }
         }
         .formStyle(.grouped)
