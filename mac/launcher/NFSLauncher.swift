@@ -1359,10 +1359,38 @@ struct SettingRow<Control: View>: View {
         LabeledContent {
             control()
         } label: {
-            Text(title)
-            Text(subtitle)
+            HStack(spacing: 5) {
+                Text(title)
+                InfoBadge(text: subtitle)
+            }
         }
-        .help(subtitle)
+    }
+}
+
+/// A small (?) next to a setting: hover (or click) shows what the option does.
+struct InfoBadge: View {
+    let text: String
+    @State private var shown = false
+    @State private var hovering = false
+
+    var body: some View {
+        Image(systemName: "questionmark.circle")
+            .font(.system(size: 12))
+            .foregroundStyle(hovering ? .primary : .secondary)
+            .contentShape(Rectangle())
+            .onHover { inside in
+                hovering = inside
+                shown = inside
+            }
+            .onTapGesture { shown.toggle() }
+            .popover(isPresented: $shown, arrowEdge: .bottom) {
+                Text(text)
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 260, alignment: .leading)
+                    .padding(12)
+            }
+            .accessibilityLabel(text)
     }
 }
 
