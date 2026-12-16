@@ -1356,8 +1356,11 @@ struct SettingRow<Control: View>: View {
     @ViewBuilder let control: () -> Control
 
     var body: some View {
-        LabeledContent(title) {
+        LabeledContent {
             control()
+        } label: {
+            Text(title)
+            Text(subtitle)
         }
         .help(subtitle)
     }
@@ -1378,6 +1381,29 @@ struct ContentView: View {
         .frame(minWidth: 520, idealWidth: 560, maxWidth: 640, minHeight: 620, idealHeight: 700, maxHeight: 820)
         .sheet(item: $model.launchError) { failure in
             LaunchErrorSheet(failure: failure)
+        }
+        .onAppear { snapshotIfAsked() }
+    }
+
+    /// Design check: NFS_LAUNCHER_SNAPSHOT=<folder> writes the window as PNGs (collapsed, then Advanced graphics open) and quits.
+    private func snapshotIfAsked() {
+        guard let dir = ProcessInfo.processInfo.environment["NFS_LAUNCHER_SNAPSHOT"] else { return }
+        func shot(_ name: String) {
+            guard let view = NSApp.windows.first(where: { $0.isVisible })?.contentView,
+                  let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+            view.cacheDisplay(in: view.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name))
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            NSApp.windows.first(where: { $0.isVisible })?.setContentSize(NSSize(width: 600, height: 820))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                shot("launcher_1.png")
+                model.showAdvancedGraphics = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    shot("launcher_2.png")
+                    NSApp.terminate(nil)
+                }
+            }
         }
     }
 
@@ -1627,12 +1653,7 @@ struct ContentView: View {
                 }
             } header: {
                 Text("Graphics")
-            } footer: {
-                Text(model.settings.frameRate == .smooth60
-                     ? "\(model.settings.graphicsPreset.subtitle). Smooth 60 adds a blended in-between frame to the game's 30."
-                     : model.settings.graphicsPreset.subtitle + ".")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+
             }
 
             Section {
