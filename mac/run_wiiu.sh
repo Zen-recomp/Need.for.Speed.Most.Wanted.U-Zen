@@ -15,6 +15,27 @@ if [ -f "$GW/settings.env" ]; then
     fi
   done < "$GW/settings.env"
 fi
+# Smooth 60 (the launcher's "Smooth 60"): the game runs at its own 30 and the renderer draws one in-between frame
+# per tick (selective replay: camera, cars, wheels, shadows, props, lights, particles blended halfway), 60 on screen.
+# Tested on an M1 Air (TEST 11, 2026-12-17). Each switch below can still be overridden from the environment.
+if [ "${NFS_SMOOTH60:-0}" = 1 ]; then
+  export TTT2_FPS=30
+  for kv in NFS_METALFX=1 NFS_REPLAY60_ASYNC_SPATIAL=1 NFS_REPLAY60_DIRECT_REAL=1 NFS_METAL_PRESENT_THREAD=1 \
+    NFS_REPLAY60=2 NFS_REPLAY60_POSONLY=4 NFS_REPLAY60_OBJ=1 NFS_REPLAY60_TASK22=1 NFS_REPLAY60_WHEELS=1 \
+    NFS_REPLAY60_RESOLVE=1 NFS_REPLAY60_GLASS=1 NFS_REPLAY60_FAST=1 NFS_REPLAY60_THREAD=0 NFS_REPLAY60_BUDGET=0 \
+    NFS_REPLAY60_ASYNC=1 NFS_REPLAY60_VEHICLES=1 NFS_REPLAY60_PLAYER_SHADOW=1 NFS_REPLAY60_REUSE_SHADOWS=2 \
+    NFS_REPLAY60_REUSE_REFLECTIONS=1 NFS_REPLAY60_RECYCLE=1 NFS_REPLAY60_CAR_LABEL=1 NFS_REPLAY60_GLOW_CAM=1 \
+    NFS_REPLAY60_HEAD_THROW=1 NFS_REPLAY60_PROPS=1 NFS_REPLAY60_TRAFFIC_GLOW=1 NFS_REPLAY60_PARTICLES=1 \
+    NFS_REPLAY60_T9_PROPS=1 NFS_REPLAY60_T9_SHADOWS=1 NFS_REPLAY60_T9_LAMPS=1 NFS_REPLAY60_T9_SKIDS=1 \
+    NFS_REPLAY60_T9_DUST=1 NFS_REPLAY60_T9_WHEELS=1 NFS_REPLAY60_T10_PROPS=1 NFS_REPLAY60_T10_SHADOWS=1 \
+    NFS_REPLAY60_T10_SKIDS=1 NFS_REPLAY60_T10_LIGHTS=1 NFS_REPLAY60_T10_FLARE=1 NFS_REPLAY60_T10_CABLES=1 \
+    NFS_REPLAY60_T10_TRUCKS=1 NFS_REPLAY60_T10_JUMP=1 NFS_GPU_SNAPSHOT=1 NFS_GPU_G_FILTERS=1 NFS_GPU_G_MIPS=1 \
+    NFS_LOCK_BACKOFF=1 NFS_PM4_BULK=1 NFS_DEPTH_VIEWS=1 NFS_THREAD_QOS=1 NFS_DRAW_CACHE=1; do
+    k="${kv%%=*}"; [ -z "${!k+x}" ] && export "$kv"
+  done
+  # High: output capped at 1200 lines (the launcher's 1200p output) keeps 1080p-class 60 within the M1's GPU.
+  echo "Smooth 60: the game at 30 + one in-between frame per tick"
+fi
 GAME="${1:-}"
 case "$GAME" in -psn_*) GAME="" ;; esac
 [ -n "$GAME" ] || GAME="$(cat "$GW/game_path.txt" 2>/dev/null || true)"

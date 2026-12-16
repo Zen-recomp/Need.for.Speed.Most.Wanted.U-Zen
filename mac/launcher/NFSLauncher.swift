@@ -6,42 +6,95 @@ import SwiftUI
 
 // MARK: - Settings Model
 
+/// One-click graphics presets (tested on an M1 Air). Changing any Advanced graphics option makes it "Custom".
 enum GraphicsPreset: String, CaseIterable, Identifiable, Equatable {
-    case coolQuiet
+    case high
     case balanced
-    case quality
+    case performance
+    case custom
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
-        case .coolQuiet: return "Cool & quiet"
+        case .high: return "High"
         case .balanced: return "Balanced"
-        case .quality: return "Quality"
+        case .performance: return "Performance"
+        case .custom: return "Custom"
         }
     }
 
-    var cubeThrottle: String {
+    var subtitle: String {
         switch self {
-        case .quality: return "1"
-        case .balanced: return "2"
-        case .coolQuiet: return "3"
+        case .high: return "1080p, sharpest. On an M1 Air it holds 60 for about 10 minutes, then gets warm; M2 and newer are fine"
+        case .balanced: return "720p, holds 60 for long sessions on an M1 Air (recommended)"
+        case .performance: return "720p, lighter filtering and reflections: coolest and quietest"
+        case .custom: return "Your own mix, set under Advanced graphics"
         }
     }
 
-    var aniso: String {
+    /// Applies the preset to the graphics options (no-op for Custom).
+    func apply(to s: inout LauncherSettings) {
         switch self {
-        case .quality: return "4"
-        case .balanced, .coolQuiet: return "2"
+        case .high:
+            s.resolution = .quality
+            s.outputResolution = OutputResolution.nearest(to: "1200", aspect: s.pictureShape.aspectValue)
+            s.filtering = .x16; s.reflections = .everyFrame; s.sharpening = .medium
+        case .balanced:
+            s.resolution = .balanced; s.outputResolution = "native"
+            s.filtering = .x4; s.reflections = .every2nd; s.sharpening = .off
+        case .performance:
+            s.resolution = .balanced; s.outputResolution = "native"
+            s.filtering = .x2; s.reflections = .every4th; s.sharpening = .off
+        case .custom:
+            break
         }
+        if self != .custom { s.metalFXUpscale = true }
+        s.graphicsPreset = self
     }
 
-    static func from(cubeThrottle: String?) -> GraphicsPreset {
-        switch cubeThrottle {
-        case "1": return .quality
-        case "2": return .balanced
-        default: return .coolQuiet
+    /// The preset whose values the options match, else Custom.
+    static func matching(_ s: LauncherSettings) -> GraphicsPreset {
+        for p in [GraphicsPreset.high, .balanced, .performance] {
+            var t = s
+            p.apply(to: &t)
+            if t.metalFXUpscale == s.metalFXUpscale && t.resolution == s.resolution && t.outputResolution == s.outputResolution && t.filtering == s.filtering &&
+                t.reflections == s.reflections && t.sharpening == s.sharpening { return p }
         }
+        return .custom
+    }
+}
+
+/// Texture filtering (NFS_ANISO=n forces 2^n x anisotropic filtering; 0 = the game's own).
+enum TextureFiltering: String, CaseIterable, Identifiable, Equatable {
+    case game = "0", x2 = "1", x4 = "2", x8 = "3", x16 = "4"
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .game: return "Game's own"
+        case .x2: return "2x"
+        case .x4: return "4x"
+        case .x8: return "8x"
+        case .x16: return "16x"
+        }
+    }
+    static func from(envValue: String?) -> TextureFiltering { TextureFiltering(rawValue: envValue ?? "") ?? .x4 }
+}
+
+/// How often car and world reflections are redrawn (NFS_CUBE_THROTTLE).
+enum ReflectionUpdates: String, CaseIterable, Identifiable, Equatable {
+    case everyFrame = "1", every2nd = "2", every3rd = "3", every4th = "4"
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .everyFrame: return "Every frame"
+        case .every2nd: return "Every 2nd"
+        case .every3rd: return "Every 3rd"
+        case .every4th: return "Every 4th"
+        }
+    }
+    static func from(envValue: String?) -> ReflectionUpdates {
+        envValue == "0" ? .everyFrame : (ReflectionUpdates(rawValue: envValue ?? "") ?? .every2nd)
     }
 }
 
@@ -127,6 +180,7 @@ enum AntiAliasingMode: String, CaseIterable, Identifiable, Equatable {
 enum SharpeningMode: String, CaseIterable, Identifiable, Equatable {
     case off = "0"
     case light = "0.3"
+    case medium = "0.5"
     case strong = "0.7"
 
     var id: String { rawValue }
@@ -135,6 +189,7 @@ enum SharpeningMode: String, CaseIterable, Identifiable, Equatable {
         switch self {
         case .off: return "Off"
         case .light: return "Light"
+        case .medium: return "Medium"
         case .strong: return "Strong"
         }
     }
@@ -142,6 +197,7 @@ enum SharpeningMode: String, CaseIterable, Identifiable, Equatable {
     static func from(envValue: String?) -> SharpeningMode {
         switch envValue {
         case "0.3": return .light
+        case "0.5": return .medium
         case "0.7": return .strong
         default: return .off
         }
@@ -200,7 +256,7 @@ enum PictureShape: String, CaseIterable, Identifiable, Equatable {
 
 enum FrameRateMode: String, CaseIterable, Identifiable, Equatable {
     case fps30 = "30"
-    case fps60 = "120" // 120 = one in-between frame = 60 shown
+    case smooth60 = "smooth60" // the game at 30 + one blended in-between frame per tick = 60 shown (NFS_SMOOTH60)
     case true60 = "true60" // the game itself at 60 (experimental)
     case true120 = "true120" // the game at 60 + one in-between frame = 120 shown (experimental)
 
@@ -209,15 +265,19 @@ enum FrameRateMode: String, CaseIterable, Identifiable, Equatable {
     var label: String {
         switch self {
         case .fps30: return "30 fps"
-        case .fps60: return "60 fps (frame generation, macOS 26+)"
+        case .smooth60: return "Smooth 60 (recommended)"
         case .true60: return "True 60 fps (experimental)"
         case .true120: return "True 120 fps (experimental, 120 Hz screens)"
         }
     }
 
-    static func from(envValue: String?) -> FrameRateMode {
+    /// TTT2_FPS here is what the game runs at; Smooth 60 writes 30 + NFS_SMOOTH60=1 (the old frame-generation 60, "120", becomes Smooth 60).
+    var ttt2FPS: String { self == .smooth60 ? "30" : rawValue }
+
+    static func from(envValue: String?, smooth: String? = nil) -> FrameRateMode {
+        if smooth == "1" { return .smooth60 }
         switch envValue {
-        case "120": return .fps60
+        case "120": return .smooth60
         case "true60": return .true60
         case "true120": return .true120
         default: return .fps30
@@ -304,7 +364,9 @@ enum SoundOutputMode: String, CaseIterable, Identifiable, Equatable {
 }
 
 struct LauncherSettings: Equatable {
-    var graphicsPreset: GraphicsPreset = .coolQuiet
+    var graphicsPreset: GraphicsPreset = .balanced
+    var filtering: TextureFiltering = .x4
+    var reflections: ReflectionUpdates = .every2nd
     var resolution: MetalFXResolution = .balanced
     var antiAliasing: AntiAliasingMode = .off
     var sharpening: SharpeningMode = .off
@@ -333,6 +395,8 @@ struct LauncherSettings: Equatable {
         "NFS_FILL",
         "NFS_ASPECT",
         "TTT2_FPS",
+        "NFS_SMOOTH60",
+        "NFS_GFX_PRESET",
         "NFS_VSYNC",
         "NFS_LOCK_SPLIT",
         "NFS_SWAP_AB",
@@ -367,14 +431,15 @@ struct LauncherSettings: Equatable {
         }
 
         var s = LauncherSettings.recommended
-        s.graphicsPreset = .from(cubeThrottle: values["NFS_CUBE_THROTTLE"])
+        s.filtering = .from(envValue: values["NFS_ANISO"])
+        s.reflections = .from(envValue: values["NFS_CUBE_THROTTLE"])
         s.resolution = .from(preset: values["NFS_METALFX_PRESET"])
         s.antiAliasing = .from(envValue: values["NFS_AA"])
         s.sharpening = .from(envValue: values["NFS_SHARPEN"])
         s.pictureShape = .from(fill: values["NFS_FILL"], aspect: values["NFS_ASPECT"])
         s.metalFXUpscale = (values["NFS_METALFX"] != "0")
         s.outputResolution = OutputResolution.nearest(to: values["NFS_METALFX_OUT"] ?? "native", aspect: s.pictureShape.aspectValue)
-        s.frameRate = .from(envValue: values["TTT2_FPS"])
+        s.frameRate = .from(envValue: values["TTT2_FPS"], smooth: values["NFS_SMOOTH60"])
         s.metalHUD = (values["NFS_METAL_HUD"] == "1")
         s.vsync = .from(envValue: values["NFS_VSYNC"])
         s.cpuThreads = .from(envValue: values["NFS_LOCK_SPLIT"])
@@ -382,6 +447,8 @@ struct LauncherSettings: Equatable {
         s.analogTriggers = (values["NFS_ANALOG_TRIGGERS"] != "0")
         s.padMap = PadLayout.parse(values["NFS_PAD_MAP"], layout: s.faceButtons)
         s.soundOutput = .from(envValue: values["NFS_SURROUND"])
+        let matched = GraphicsPreset.matching(s)
+        s.graphicsPreset = values["NFS_GFX_PRESET"] == GraphicsPreset.custom.rawValue ? .custom : matched
         return (s, extras)
     }
 
@@ -393,8 +460,9 @@ struct LauncherSettings: Equatable {
 
         var lines: [String] = [
             "# Written by NFS Most Wanted Launcher \(stamp). Delete this file for the defaults.",
-            "NFS_CUBE_THROTTLE=\(graphicsPreset.cubeThrottle)",
-            "NFS_ANISO=\(graphicsPreset.aniso)",
+            "NFS_GFX_PRESET=\(graphicsPreset.rawValue)",
+            "NFS_CUBE_THROTTLE=\(reflections.rawValue)",
+            "NFS_ANISO=\(filtering.rawValue)",
             "NFS_METALFX=\(metalFXUpscale ? "1" : "0")",
             "NFS_METALFX_PRESET=\(resolution.rawValue)",
             "TTT2_SCALE=\(resolution.scale)",
@@ -403,7 +471,8 @@ struct LauncherSettings: Equatable {
             "NFS_FILL=\(pictureShape.fillValue)",
             "NFS_ASPECT=\(pictureShape.aspectValue)",
             "NFS_METALFX_OUT=\(outputResolution)",
-            "TTT2_FPS=\(frameRate.rawValue)",
+            "TTT2_FPS=\(frameRate.ttt2FPS)",
+            "NFS_SMOOTH60=\(frameRate == .smooth60 ? "1" : "0")",
             "NFS_VSYNC=\(vsync.rawValue)",
             "NFS_LOCK_SPLIT=\(cpuThreads.rawValue)",
             "NFS_SWAP_AB=\(faceButtons.rawValue)",
@@ -784,6 +853,7 @@ final class LauncherModel: ObservableObject {
     // Window state (here, not @State in the view: @State needs Xcode's SwiftUI macro plugin on macOS 27, so the
     // launcher would not build with only the Command Line Tools).
     @Published var showAdvanced = false
+    @Published var showAdvancedGraphics = false
     @Published var showPadMap = false
     @Published var showKeyMap = false
     @Published var confirmNewGame = false
@@ -1414,14 +1484,47 @@ struct ContentView: View {
         .padding(.vertical, 14)
     }
 
+    /// A binding to one Advanced graphics option: changing it re-checks which preset (or Custom) the options match.
+    private func custom<T>(_ kp: WritableKeyPath<LauncherSettings, T>) -> Binding<T> {
+        Binding(
+            get: { model.settings[keyPath: kp] },
+            set: { v in
+                model.settings[keyPath: kp] = v
+                model.settings.graphicsPreset = GraphicsPreset.matching(model.settings)
+            }
+        )
+    }
+
     private var settingsForm: some View {
         Form {
             Section {
                 SettingRow(
-                    title: "Graphics preset",
-                    subtitle: "Cooler = steadier frame rate on the fanless Air"
+                    title: "Frame rate",
+                    subtitle: model.settings.frameRate == .smooth60
+                        ? "The game runs at 30 and a blended in-between frame is added: 60 on screen, runs warmer"
+                        : "30 is the game's own (coolest). Smooth 60 adds in-between frames. True 60/120 run the game itself faster (experimental)"
                 ) {
-                    Picker("", selection: $model.settings.graphicsPreset) {
+                    Picker("", selection: $model.settings.frameRate) {
+                        ForEach(FrameRateMode.allCases) { fps in
+                            Text(fps.label).tag(fps)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(maxWidth: 285, alignment: .trailing)
+                }
+
+                SettingRow(
+                    title: "Graphics preset",
+                    subtitle: model.settings.graphicsPreset.subtitle
+                ) {
+                    Picker("", selection: Binding(
+                        get: { model.settings.graphicsPreset },
+                        set: { p in
+                            if p == .custom { model.showAdvancedGraphics = true; model.settings.graphicsPreset = .custom }
+                            else { p.apply(to: &model.settings) }
+                        }
+                    )) {
                         ForEach(GraphicsPreset.allCases) { preset in
                             Text(preset.label).tag(preset)
                         }
@@ -1431,46 +1534,104 @@ struct ContentView: View {
                     .fixedSize()
                 }
 
-                SettingRow(
-                    title: "Render resolution",
-                    subtitle: "What the game draws; MetalFX upscales it to the output resolution below"
-                ) {
-                    Picker("", selection: $model.settings.resolution) {
-                        ForEach(MetalFXResolution.allCases) { res in
-                            Text(res.label).tag(res)
-                        }
+                DisclosureGroup(isExpanded: $model.showAdvancedGraphics) {
+                    SettingRow(
+                        title: "MetalFX upscaling",
+                        subtitle: "Off: the game's picture is stretched to the screen without MetalFX (softer, slightly cooler)"
+                    ) {
+                        Toggle("", isOn: custom(\.metalFXUpscale))
+                            .labelsHidden()
+                            .toggleStyle(.switch)
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(maxWidth: 285, alignment: .trailing)
-                }
 
-                SettingRow(
-                    title: "Anti-aliasing",
-                    subtitle: "Extra FXAA smooths jagged edges"
-                ) {
-                    Picker("", selection: $model.settings.antiAliasing) {
-                        ForEach(AntiAliasingMode.allCases) { mode in
-                            Text(mode.label).tag(mode)
+                    SettingRow(
+                        title: "Render resolution",
+                        subtitle: "What the game draws (input); MetalFX upscales it to the output resolution"
+                    ) {
+                        Picker("", selection: custom(\.resolution)) {
+                            ForEach(MetalFXResolution.allCases) { v in
+                                Text(v.label).tag(v)
+                            }
                         }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .frame(maxWidth: 285, alignment: .trailing)
                     }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                }
 
-                SettingRow(
-                    title: "Sharpening",
-                    subtitle: "Applied after upscaling"
-                ) {
-                    Picker("", selection: $model.settings.sharpening) {
-                        ForEach(SharpeningMode.allCases) { mode in
-                            Text(mode.label).tag(mode)
+                    SettingRow(
+                        title: "Output resolution",
+                        subtitle: "What MetalFX upscales to (\(model.settings.pictureShape.aspectValue)). Lower = cooler, a bit softer; never larger than the screen"
+                    ) {
+                        Picker("", selection: custom(\.outputResolution)) {
+                            ForEach(OutputResolution.options(aspect: model.settings.pictureShape.aspectValue), id: \.value) { v in
+                                Text(v.label).tag(v.value)
+                            }
                         }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .frame(maxWidth: 285, alignment: .trailing)
+                        .disabled(!model.settings.metalFXUpscale)
                     }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
-                    .fixedSize()
+
+                    SettingRow(
+                        title: "Texture filtering",
+                        subtitle: "Sharper roads and textures at an angle; higher = a little warmer"
+                    ) {
+                        Picker("", selection: custom(\.filtering)) {
+                            ForEach(TextureFiltering.allCases) { v in
+                                Text(v.label).tag(v)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .fixedSize()
+                    }
+
+                    SettingRow(
+                        title: "Reflection updates",
+                        subtitle: "How often car and world reflections are redrawn; less often = cooler"
+                    ) {
+                        Picker("", selection: custom(\.reflections)) {
+                            ForEach(ReflectionUpdates.allCases) { v in
+                                Text(v.label).tag(v)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .fixedSize()
+                    }
+
+                    SettingRow(
+                        title: "Sharpening",
+                        subtitle: "Applied after upscaling"
+                    ) {
+                        Picker("", selection: custom(\.sharpening)) {
+                            ForEach(SharpeningMode.allCases) { v in
+                                Text(v.label).tag(v)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .fixedSize()
+                    }
+
+                    SettingRow(
+                        title: "Anti-aliasing",
+                        subtitle: "Extra FXAA smooths jagged edges"
+                    ) {
+                        Picker("", selection: $model.settings.antiAliasing) {
+                            ForEach(AntiAliasingMode.allCases) { mode in
+                                Text(mode.label).tag(mode)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .fixedSize()
+                    }
+                } label: {
+                    Label("Advanced graphics", systemImage: "slider.horizontal.3")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
             } header: {
                 Label("Graphics", systemImage: "sparkles")
@@ -1487,6 +1648,7 @@ struct ContentView: View {
                             model.settings.pictureShape = shape
                             model.settings.outputResolution = OutputResolution.nearest(
                                 to: model.settings.outputResolution, aspect: shape.aspectValue)
+                            if model.settings.graphicsPreset != .custom { model.settings.graphicsPreset.apply(to: &model.settings) }
                         }
                     )) {
                         ForEach(PictureShape.allCases) { shape in
@@ -1498,48 +1660,11 @@ struct ContentView: View {
                     .frame(maxWidth: 285, alignment: .trailing)
                 }
 
-                SettingRow(
-                    title: "MetalFX upscaling",
-                    subtitle: "Off: the game's picture is stretched to the screen without MetalFX (softer, slightly cooler)"
-                ) {
-                    Toggle("", isOn: $model.settings.metalFXUpscale)
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                }
-
-                SettingRow(
-                    title: "Output resolution",
-                    subtitle: "What MetalFX upscales to (\(model.settings.pictureShape.aspectValue)). Lower = cooler, a bit softer; never larger than the screen"
-                ) {
-                    Picker("", selection: $model.settings.outputResolution) {
-                        ForEach(OutputResolution.options(aspect: model.settings.pictureShape.aspectValue), id: \.value) { opt in
-                            Text(opt.label).tag(opt.value)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(maxWidth: 285, alignment: .trailing)
-                    .disabled(!model.settings.metalFXUpscale)
-                }
             } header: {
                 Label("Display", systemImage: "display")
             }
 
             Section {
-                SettingRow(
-                    title: "Frame rate",
-                    subtitle: "30 is the game's own. 60 adds generated frames. True 60 runs the game itself at 60 (experimental). True 120 adds generated frames on top (experimental: 120 Hz screens, Pro/Max chips)"
-                ) {
-                    Picker("", selection: $model.settings.frameRate) {
-                        ForEach(FrameRateMode.allCases) { fps in
-                            Text(fps.label).tag(fps)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(maxWidth: 285, alignment: .trailing)
-                }
-
                 SettingRow(
                     title: "Metal performance HUD",
                     subtitle: "Live fps, frame time, GPU, and resolution overlay"
