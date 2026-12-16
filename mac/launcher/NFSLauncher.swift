@@ -1347,7 +1347,9 @@ final class LauncherModel: ObservableObject {
 
 // MARK: - Views
 
-private let accentOrange = Color(red: 0.92, green: 0.44, blue: 0.14)
+/// Colour theme from the game's cover: Most Wanted red on white and black.
+private let accentOrange = Color(red: 0.82, green: 0.10, blue: 0.14)
+private let coverRedDark = Color(red: 0.55, green: 0.04, blue: 0.07)
 
 /// One settings row, System Settings style: label on the left, control on the right, explanation on hover.
 struct SettingRow<Control: View>: View {
@@ -1487,7 +1489,7 @@ struct ContentView: View {
         HStack(spacing: 12) {
             ZStack {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(accentOrange.opacity(0.16))
+                    .fill(Color.white.opacity(0.18))
                     .frame(width: 40, height: 40)
                 if let logo = zenLogo {
                     // Zen Recomp's ens\u{014D} (a template image: tinted like the rest of the launcher).
@@ -1496,20 +1498,22 @@ struct ContentView: View {
                         .resizable()
                         .interpolation(.high)
                         .frame(width: 30, height: 30)
-                        .foregroundStyle(accentOrange)
+                        .foregroundStyle(.white)
                 } else {
                     Image(systemName: "car.fill")
                         .font(.title2)
-                        .foregroundStyle(accentOrange)
+                        .foregroundStyle(.white)
                 }
             }
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("NFS Most Wanted")
-                    .font(.title3.weight(.semibold))
+                Text("MOST WANTED")
+                    .font(.system(size: 22, weight: .heavy).italic())
+                    .tracking(0.5)
+                    .foregroundStyle(.white)
                 Text("Wii U Native Port  \u{2022}  Launcher & Settings")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.8))
             }
 
             Spacer()
@@ -1518,18 +1522,20 @@ struct ContentView: View {
                 HStack(spacing: 6) {
                     ProgressView()
                         .controlSize(.small)
+                        .tint(.white)
                     Text(model.statusNote)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.85))
                 }
             } else if !model.statusNote.isEmpty {
                 Text(model.statusNote)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.85))
             }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
+        .background(LinearGradient(colors: [accentOrange, coverRedDark], startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 
     /// A binding to one Advanced graphics option: changing it re-checks which preset (or Custom) the options match.
