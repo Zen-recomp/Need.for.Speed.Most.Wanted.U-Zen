@@ -859,6 +859,9 @@ final class LauncherModel: ObservableObject {
     @Published var confirmNewGame = false
     // Updates: the newest release on GitHub vs this folder's (git) version. Checked once at start, in the background.
     @Published var updateSummary: String?
+    /// "What's new" for the waiting update: WHATS_NEW.md from GitHub (written for every release), else the commit titles.
+    @Published var updateNotes: String = ""
+    @Published var showWhatsNew = false
     @Published var updateCount = 0
     @Published var confirmUpdate = false
 
@@ -1004,9 +1007,19 @@ final class LauncherModel: ObservableObject {
                   let countText = LauncherModel.git(root, ["rev-list", "--count", "HEAD..FETCH_HEAD"]),
                   let count = Int(countText), count > 0 else { return }
             let subject = LauncherModel.git(root, ["log", "-1", "--format=%s", "FETCH_HEAD"]) ?? ""
+            let notes = LauncherModel.git(root, ["show", "FETCH_HEAD:WHATS_NEW.md"])
+                ?? (LauncherModel.git(root, ["log", "--format=\u{2022} %s", "HEAD..FETCH_HEAD"]) ?? "")
+            let newest = LauncherModel.git(root, ["rev-parse", "FETCH_HEAD"]) ?? ""
+            let seenKey = "whatsNewSeen"
+            let firstTime = UserDefaults.standard.string(forKey: seenKey) != newest
             await MainActor.run {
                 self.updateCount = count
-                self.updateSummary = subject
+                self.updateSummary = WhatsNew.title(notes) ?? subject
+                self.updateNotes = notes
+                if firstTime && !newest.isEmpty {
+                    UserDefaults.standard.set(newest, forKey: seenKey)
+                    self.showWhatsNew = true
+                }
             }
         }
     }
@@ -1396,6 +1409,71 @@ struct InfoBadge: View {
     }
 }
 
+/// WHATS_NEW.md: a "# Title" line, then "- " bullet lines (plain text, kept short).
+enum WhatsNew {
+    static func title(_ md: String) -> String? {
+        md.split(separator: "\n").first { $0.hasPrefix("# ") }.map { String($0.dropFirst(2)) }
+    }
+    static func bullets(_ md: String) -> [String] {
+        md.split(separator: "\n").compactMap { line in
+            let t = line.trimmingCharacters(in: .whitespaces)
+            for p in ["- ", "* ", "\u{2022} "] where t.hasPrefix(p) { return String(t.dropFirst(p.count)) }
+            return nil
+        }
+    }
+}
+
+struct WhatsNewSheet: View {
+    let notes: String
+    let busy: Bool
+    let onUpdate: () -> Void
+    let onLater: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "sparkles")
+                    .font(.title2)
+                    .foregroundStyle(accentOrange)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Update available")
+                        .font(.title3.weight(.semibold))
+                    Text(WhatsNew.title(notes) ?? "What\u{2019}s new")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    let items = WhatsNew.bullets(notes)
+                    if items.isEmpty {
+                        Text(notes.isEmpty ? "Fixes and improvements." : notes)
+                    } else {
+                        ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Circle().fill(accentOrange).frame(width: 6, height: 6)
+                                Text(item).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: 260)
+            HStack {
+                Spacer()
+                Button("Later", action: onLater)
+                    .keyboardShortcut(.cancelAction)
+                Button("Update\u{2026}", action: onUpdate)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(busy)
+            }
+        }
+        .padding(20)
+        .frame(width: 440)
+        .tint(accentOrange)
+    }
+}
+
 struct ContentView: View {
     @StateObject private var model = LauncherModel()
 
@@ -1413,16 +1491,33 @@ struct ContentView: View {
             LaunchErrorSheet(failure: failure)
         }
         .onAppear { snapshotIfAsked() }
+        .sheet(isPresented: $model.showWhatsNew) {
+            WhatsNewSheet(notes: model.updateNotes, busy: model.isRunning || model.isPreparing) {
+                model.showWhatsNew = false
+                model.confirmUpdate = true
+            } onLater: {
+                model.showWhatsNew = false
+            }
+        }
     }
 
     /// Design check: NFS_LAUNCHER_SNAPSHOT=<folder> writes the window as PNGs (collapsed, then Advanced graphics open) and quits.
     private func snapshotIfAsked() {
         guard let dir = ProcessInfo.processInfo.environment["NFS_LAUNCHER_SNAPSHOT"] else { return }
         func shot(_ name: String) {
-            guard let view = NSApp.windows.first(where: { $0.isVisible })?.contentView,
+            let main = NSApp.windows.first(where: { $0.isVisible && $0.sheetParent == nil })
+            guard let view = (main?.attachedSheet ?? main)?.contentView,
                   let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
             view.cacheDisplay(in: view.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name))
+        }
+        if let path = ProcessInfo.processInfo.environment["NFS_LAUNCHER_WHATSNEW"],
+           let md = try? String(contentsOfFile: path, encoding: .utf8) {
+            model.updateNotes = md
+            model.updateSummary = WhatsNew.title(md)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { model.showWhatsNew = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { shot("whatsnew.png"); NSApp.terminate(nil) }
+            return
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
             NSApp.windows.first(where: { $0.isVisible })?.setContentSize(NSSize(width: 600, height: 820))
@@ -1464,6 +1559,8 @@ struct ContentView: View {
                     .truncationMode(.tail)
             }
             Spacer()
+            Button("What\u{2019}s new") { model.showWhatsNew = true }
+                .buttonStyle(.link)
             Button("Update\u{2026}") { model.confirmUpdate = true }
                 .disabled(model.isRunning || model.isPreparing)
                 .confirmationDialog("Update to the newest version?", isPresented: $model.confirmUpdate) {
