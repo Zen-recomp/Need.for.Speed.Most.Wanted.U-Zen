@@ -14,14 +14,13 @@ The game's own PowerPC code is statically recompiled to C++ and built for your M
 program: no emulator, no Rosetta, no Wine, no virtual machine. That is the native part. Cafe OS (the
 Wii U's system) is reimplemented in the port. Graphics go through a built-in Metal renderer: like every
 recompilation, it translates the Wii U GPU's commands and shaders to Metal as the game runs, directly,
-without Vulkan or MoltenVK in between. MetalFX upscales the picture (and adds frame generation for 60
-fps on macOS 26 or later), and a launcher holds all of the port's options.
+without Vulkan or MoltenVK in between. The game runs at a native 60 fps (every frame real, no frame
+generation), and a launcher holds all of the port's options.
 
 > **This repository contains no part of the game.** You build it on your own Mac from your own
 > copy of Need for Speed: Most Wanted U (2012). Nothing it builds is meant to be shared.
 
-**Beta.** It boots, races, saves and plays the open world at the game's own 30 fps, or 60 fps with frame
-generation on macOS 26. It was made and
+**Beta.** It boots, races, saves and plays the open world at a native 60 fps. It was made and
 tested on one Mac only, an M1 MacBook Air with 8 GB (see [Limitations](#limitations)). Expect rough
 edges, and please report what you find in the issues.
 
@@ -55,7 +54,22 @@ edges, and please report what you find in the issues.
 
 ## What's new
 
-**December 2026: built-in Metal renderer and 60 fps**
+**December 2026: native 60**
+
+- **Native 60 fps.** The game itself runs at 60: every frame is a real game frame, with no generated
+  in-between frames and no flicker. On a fanless M1 MacBook Air, native 1080p (1920x1200) held 60 for a
+  26-minute drive with the Mac hot.
+- **The launcher picks for your Mac** on first start: Native 1080p 60 on base chips, 1440p on Pro chips,
+  4K on Max and Ultra chips, and the picture shape that fills your screen (16:10 on MacBooks).
+- **Faster game code:** lean float math, direct calls and a speed profile from real driving. Updating
+  an existing install translates and builds the game again once.
+- **Crash reports:** after a crash the launcher can open a GitHub issue with your Mac model, macOS,
+  game settings and the end of the game log (name, folders and network details removed). You see the
+  exact file first and submit it yourself.
+- Smooth 60, 30 fps and 60 + frame generation 120 are still under **Advanced graphics**, as experimental.
+- Fixed: slow motion or 30/60 jumps after switching away from the game.
+
+**Earlier in December 2026: built-in Metal renderer**
 
 - **Built-in Metal renderer.** The game no longer goes through Vulkan/MoltenVK: it has its own Metal
   renderer, so frames come out steadier and cost the GPU much less. It is used at 30 and 60 fps.
