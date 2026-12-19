@@ -50,11 +50,13 @@ enum GraphicsPreset: String, CaseIterable, Identifiable, Equatable {
             // = the tested 26 min native 1080p run (2026-12-20): 2x filtering, reflections every 2nd frame, medium sharpening
             s.filtering = .x2; s.reflections = .every2nd; s.sharpening = .medium
             s.frameRate = .true60
+            s.vsync = .on // even frame pacing (with VSync off native 60 averages 60 but ~1 frame in 6 lands early/late)
         case .sharp:
             s.metalFXUpscale = true
             s.resolution = .balanced; s.outputResolution = "native"
             s.filtering = .x2; s.reflections = .every2nd; s.sharpening = .medium
             s.frameRate = .true60
+            s.vsync = .on
         case .custom:
             break
         }
@@ -470,7 +472,7 @@ struct LauncherSettings: Equatable {
     var metalFXUpscale: Bool = false
     var frameRate: FrameRateMode = .true60
     var metalHUD: Bool = false
-    var vsync: VSyncMode = .off
+    var vsync: VSyncMode = .on
     var cpuThreads: CPUThreadsMode = .multiCore
     var faceButtons: FaceButtonsMode = .xboxPlayStation
     var analogTriggers: Bool = true
@@ -2034,7 +2036,7 @@ struct ContentView: View {
                 DisclosureGroup(isExpanded: $model.showAdvanced) {
                     SettingRow(
                         title: "VSync",
-                        subtitle: "Off has lowest delay (recommended); On never tears"
+                        subtitle: "On: even frame pacing, never tears (recommended). Off: slightly lower delay, uneven frames"
                     ) {
                         Picker("", selection: $model.settings.vsync) {
                             ForEach(VSyncMode.allCases) { mode in
