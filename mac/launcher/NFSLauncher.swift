@@ -33,8 +33,8 @@ enum GraphicsPreset: String, CaseIterable, Identifiable, Equatable {
         switch self {
         case .native720: return "The game at 60, 720p render: coolest, for long sessions on any Apple chip"
         case .native1080: return "The game at 60, 1080p render. Tested: 60 for 26 min on a hot M1 Air"
-        case .native1440: return "The game at 60, 1440p render. For Pro/Max chips (not yet tested on one)"
-        case .native4k: return "The game at 60, 4K render. For Max/Ultra chips (not yet tested on one)"
+        case .native1440: return "The game at 60, 1440p render. For Pro and Max chips"
+        case .native4k: return "The game at 60, 4K render. For Max and Ultra chips"
         case .sharp: return "The game at 60, 720p upscaled to your screen with MetalFX"
         case .custom: return "Your own mix, set under Advanced graphics"
         }
