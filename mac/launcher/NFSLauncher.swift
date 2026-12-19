@@ -47,12 +47,13 @@ enum GraphicsPreset: String, CaseIterable, Identifiable, Equatable {
             s.metalFXUpscale = false
             s.resolution = self == .native720 ? .balanced : self == .native1080 ? .quality : self == .native1440 ? .r1440 : .r2160
             s.outputResolution = "native"
-            s.filtering = .x8; s.reflections = .everyFrame; s.sharpening = .off
+            // = the tested 26 min native 1080p run (2026-12-20): 2x filtering, reflections every 2nd frame, medium sharpening
+            s.filtering = .x2; s.reflections = .every2nd; s.sharpening = .medium
             s.frameRate = .true60
         case .sharp:
             s.metalFXUpscale = true
             s.resolution = .balanced; s.outputResolution = "native"
-            s.filtering = .x8; s.reflections = .everyFrame; s.sharpening = .medium
+            s.filtering = .x2; s.reflections = .every2nd; s.sharpening = .medium
             s.frameRate = .true60
         case .custom:
             break
@@ -459,11 +460,11 @@ enum SoundOutputMode: String, CaseIterable, Identifiable, Equatable {
 
 struct LauncherSettings: Equatable {
     var graphicsPreset: GraphicsPreset = .native1080
-    var filtering: TextureFiltering = .x8
-    var reflections: ReflectionUpdates = .everyFrame
+    var filtering: TextureFiltering = .x2
+    var reflections: ReflectionUpdates = .every2nd
     var resolution: MetalFXResolution = .quality
     var antiAliasing: AntiAliasingMode = .off
-    var sharpening: SharpeningMode = .off
+    var sharpening: SharpeningMode = .medium
     var pictureShape: PictureShape = .bars16x9
     var outputResolution: String = "native"
     var metalFXUpscale: Bool = false
@@ -549,6 +550,11 @@ struct LauncherSettings: Equatable {
         s.soundOutput = .from(envValue: values["NFS_SURROUND"])
         let matched = GraphicsPreset.matching(s)
         s.graphicsPreset = values["NFS_GFX_PRESET"] == GraphicsPreset.custom.rawValue ? .custom : matched
+        // One-time move from the 30 fps / Smooth 60 presets (High, Balanced, Performance) to native 60: the preset this
+        // Mac's chip holds. Controls, sound and picture shape stay as they were.
+        if let old = values["NFS_GFX_PRESET"], ["high", "balanced", "performance"].contains(old) {
+            MacChip.current.recommendedPreset.apply(to: &s)
+        }
         return (s, extras)
     }
 

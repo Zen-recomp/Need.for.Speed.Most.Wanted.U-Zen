@@ -113,7 +113,15 @@ BUILD="$W/tekken/build-mac"
 CMAKE_ARGS=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DNFS_PROBE=ON
             -DVulkan_MoltenVK_LIBRARY="$MOLTENVK_LIB"
             -DSHADERC_LIBRARY="$SHADERC_LIB" -DCMAKE_CXX_FLAGS="-I$SHADERC_INC"
-            -DCMAKE_PREFIX_PATH="$(brew --prefix)" ${SPIRV_CROSS_ARG[@]+"${SPIRV_CROSS_ARG[@]}"})
+            -DCMAKE_PREFIX_PATH="$(brew --prefix)" ${SPIRV_CROSS_ARG[@]+"${SPIRV_CROSS_ARG[@]}"}
+            -DNFS_DIRECT_CALLS=ON -DNFS_FP_LEAN=ON)
+# Native 60 build (2026-12-20): direct calls + lean float math, and a speed profile (PGO) recorded on an M1 Air
+# driving the game (function names and counts only). Together they are what lets native 1080p hold 60.
+PGO_ZST="$W/pgo/nfs.profdata.zst"; PGO="$W/pgo/nfs.profdata"
+if [ -f "$PGO_ZST" ]; then
+  if [ ! -f "$PGO" ] || [ "$PGO_ZST" -nt "$PGO" ]; then zstd -d -q -f "$PGO_ZST" -o "$PGO"; fi
+  CMAKE_ARGS+=(-DNFS_PGO="$PGO")
+fi
 
 say "Tools: recompiler + .wua extractor"
 # After mac/cleanup_build.sh the cache still names the deleted game_wiiu/gen: configure the tools without it
@@ -145,8 +153,12 @@ if [ "$RPX_SHA" != 074e1eef1bc4b3f064a249a2918daa6ea120c43e41aa7b0a3f52620c650dc
   echo "WARNING: this is not the tested game version (USA, WUP-P-ANSE, no update). The build goes on, but it may not work."
 fi
 GEN="$GW/gen"
-if [ ! -f "$GEN/sources.cmake" ]; then
-  "$BUILD/recomp/cafe-recomp" "$RPX" "$GEN" --any-rpx
+# The game code is translated again when the translation options or the runtime change (the stamp says which).
+GEN_STAMP="flags=--any-rpx --direct-calls --fp-lean ps_fastpath=1 runtime=$RUNTIME_COMMIT"
+if [ ! -f "$GEN/sources.cmake" ] || [ "$(cat "$GEN/.recomp_stamp" 2>/dev/null)" != "$GEN_STAMP" ]; then
+  rm -rf "$GEN"
+  NFS_PS_FASTPATH=1 "$BUILD/recomp/cafe-recomp" "$RPX" "$GEN" --any-rpx --direct-calls --fp-lean
+  printf '%s\n' "$GEN_STAMP" > "$GEN/.recomp_stamp"
 fi
 
 say "Game program (this is the long step: ~370 MB of generated C++)"
