@@ -24,18 +24,6 @@ generation), and a launcher holds all of the port's options.
 tested on one Mac only, an M1 MacBook Air with 8 GB (see [Limitations](#limitations)). Expect rough
 edges, and please report what you find in the issues.
 
-<table>
-  <tr>
-    <td width="33%"><img src="docs/images/installer.png" alt="Zen Installer: checks the Mac, takes your .wua and builds the game"></td>
-    <td width="33%"><img src="docs/images/launcher-graphics.png" alt="The launcher: graphics, display and performance settings"></td>
-    <td width="33%"><img src="docs/images/launcher-controls.png" alt="The launcher: controller and keyboard settings"></td>
-  </tr>
-  <tr>
-    <td><sub>The Zen Installer builds the game from your own copy.</sub></td>
-    <td><sub>The launcher: graphics, MetalFX, picture shape, frame rate.</sub></td>
-    <td><sub>Controllers and keyboard, both remappable.</sub></td>
-  </tr>
-</table>
 
 - [What's new](#whats-new)
 - [Updating from the first beta](#updating-from-the-first-beta)
@@ -57,8 +45,7 @@ edges, and please report what you find in the issues.
 **December 2026: native 60**
 
 - **Native 60 fps.** The game itself runs at 60: every frame is a real game frame, with no generated
-  in-between frames and no flicker. On a fanless M1 MacBook Air, native 1080p (1920x1200) held 60 for a
-  26-minute drive with the Mac hot.
+  in-between frames. On a M1 MacBook Air, native 1080p (1920x1200) held 60 for a 26-minute drive with the Mac hot.
 - **The launcher picks for your Mac** on first start: Native 1080p 60 on base chips, 1440p on Pro chips,
   4K on Max and Ultra chips, and the picture shape that fills your screen (16:10 on MacBooks).
 - **Faster game code:** lean float math, direct calls and a speed profile from real driving. Updating
@@ -67,7 +54,6 @@ edges, and please report what you find in the issues.
   game settings and the end of the game log (name, folders and network details removed). You see the
   exact file first and submit it yourself.
 - Smooth 60, 30 fps and 60 + frame generation 120 are still under **Advanced graphics**, as experimental.
-- Fixed: slow motion or 30/60 jumps after switching away from the game.
 
 **Earlier in December 2026: built-in Metal renderer**
 
