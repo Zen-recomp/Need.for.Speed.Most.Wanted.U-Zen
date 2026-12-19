@@ -272,6 +272,30 @@ enum SharpeningMode: String, CaseIterable, Identifiable, Equatable {
 }
 
 enum PictureShape: String, CaseIterable, Identifiable, Equatable {
+    /// The shape that fills this Mac's main screen in full screen (below the notch on notched MacBooks = 16:10).
+    static var forScreen: PictureShape {
+        guard let sc = NSScreen.main else { return .bars16x9 }
+        var h = sc.frame.height
+        if #available(macOS 12.0, *) { h -= sc.safeAreaInsets.top }
+        guard h > 0 else { return .bars16x9 }
+        let r = sc.frame.width / h
+        if r >= 3.0 { return .superwide32x9 }
+        if r >= 2.1 { return .ultrawide21x9 }
+        if r >= 1.7 { return .bars16x9 }
+        return .true16x10
+    }
+
+    var shortName: String {
+        switch self {
+        case .bars16x9: return "16:9"
+        case .true16x10: return "16:10"
+        case .ultrawide21x9: return "21:9"
+        case .superwide32x9: return "32:9"
+        case .zoomFill: return "zoom"
+        case .stretchFill: return "stretch"
+        }
+    }
+
     case bars16x9
     case true16x10
     case zoomFill
@@ -283,8 +307,8 @@ enum PictureShape: String, CaseIterable, Identifiable, Equatable {
 
     var label: String {
         switch self {
-        case .bars16x9: return "16:9 with thin bars (recommended)"
-        case .true16x10: return "True 16:10 widescreen (shows more)"
+        case .bars16x9: return "16:9 (fills 16:9 screens)"
+        case .true16x10: return "16:10 (fills MacBook screens, shows more)"
         case .zoomFill: return "Zoom to fill (cuts sides a little)"
         case .stretchFill: return "Stretch to fill"
         case .ultrawide21x9: return "21:9 ultrawide (experimental)"
@@ -455,6 +479,7 @@ struct LauncherSettings: Equatable {
     /// First-run settings: the preset this Mac's chip can hold.
     static var recommended: LauncherSettings {
         var s = LauncherSettings()
+        s.pictureShape = PictureShape.forScreen
         MacChip.current.recommendedPreset.apply(to: &s)
         return s
     }
@@ -1836,7 +1861,7 @@ struct ContentView: View {
                     .fixedSize()
                 }
 
-                Text("Detected \(MacChip.current.summary). Recommended: \(MacChip.current.recommendedPreset.label)")
+                Text("Detected \(MacChip.current.summary), \(PictureShape.forScreen.shortName) screen. Recommended: \(MacChip.current.recommendedPreset.label)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
