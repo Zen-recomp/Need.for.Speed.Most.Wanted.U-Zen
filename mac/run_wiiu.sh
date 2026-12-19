@@ -180,6 +180,8 @@ mkdir -p "$GW/logs"
 cd "$ROOT/tools/wiiu/tekken/${NFS_BUILD:-build-mac}"
 # The Game Mode app (mac/make_app.sh) runs the copy of ttt2 inside its bundle so macOS sees a game.
 BIN="${NFS_TTT2_BIN:-./ttt2}"
+# The settings this run uses (for bug reports; paths are left out).
+echo "settings: $(env | grep -E '^(NFS|TTT2|MTL_HUD)_' | grep -vE '_(DIR|BIN|PATH|ROOT|FILE)=' | sort | tr '\n' ' ')"
 if [ "$TTT2_GPU" = metal ]; then
   # The native renderer warms the Metal shaders cached on this Mac itself, in the game (NFS_PRECOMPILE=0 skips);
   # the separate --precompile run below is for the old Vulkan renderer.
@@ -210,6 +212,4 @@ if [ "${NFS_PRECOMPILE:-1}" != "0" ]; then
   echo "Preparing shaders used before on this Mac..."
   (unset TTT2_SHADER_THREADS; "$BIN" --precompile) || echo "(shader preparation skipped)"
 fi
-# The settings this run uses (for bug reports; paths are left out).
-echo "settings: $(env | grep -E '^(NFS|TTT2|MTL_HUD)_' | grep -vE '_(DIR|BIN|PATH|ROOT|FILE)=' | sort | tr '\n' ' ')"
 exec "$BIN" "$GAME"

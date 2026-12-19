@@ -821,6 +821,10 @@ struct CrashReport: Sendable {
             #"\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b"#, // UUID
         ]
         for pat in patterns { t = t.replacingOccurrences(of: pat, with: "<removed>", options: .regularExpression) }
+        // Device names often carry the owner's name ("Name's AirPods"): keep only the line's label.
+        t = t.replacingOccurrences(of: #"(?m)^(ttt2: audio: ).*$"#, with: "$1<removed>", options: .regularExpression)
+        t = t.replacingOccurrences(of: #"[A-Za-z0-9 ._-]+['’]s (AirPods|iPhone|iPad|Mac|MacBook|Keyboard|Mouse|Trackpad|Headphones|Speaker)[^\n]*"#,
+                                   with: "<removed>", options: .regularExpression)
         return t
     }
 
