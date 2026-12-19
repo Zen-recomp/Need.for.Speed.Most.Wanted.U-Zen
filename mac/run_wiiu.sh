@@ -105,7 +105,18 @@ case "$TTT2_FPS" in
           echo "True 120 needs macOS 26 or later (MetalFX frame interpolation): playing at true 60"
         fi
       else
-        echo "True 60 (experimental): the game at 60"
+        # Native 60 (2026-12-20, M1 Air, native 1080p, 26 min hot drive: 59.9 shown, 0 dropped). Every switch can be
+        # overridden from settings.env or the environment.
+        for kv in NFS_COALESCE_SUBMIT=1 NFS_METAL_PRESENT_THREAD=1 NFS_N60_TIMES=1 NFS_N60_PRESENT=1 NFS_N60_FAST_DRAW=1 \
+                  NFS_N60_GLOCK_DIRECT=1 NFS_N60_PACE=1 NFS_N60J_WAKE=1 NFS_LOCK_BACKOFF=1 NFS_PM4_BULK=1 NFS_DEPTH_VIEWS=1 \
+                  NFS_THREAD_QOS=1 NFS_DRAW_CACHE=1 NFS_SMOOTH60=0 NFS_BT_THERMAL=0 NFS_N60L_FAST_RESV=1 NFS_N60L_CLOCK_SLEEP=1 \
+                  NFS_HD60_TILES=1 NFS_HD60_COPIES=1 NFS_SKIP_DRC_RENDER=1 NFS_GPU1080_PACE_FIX=1 NFS_GPU1080_HALF_REFL=1 \
+                  NFS_GPU1080_HALF_FX=1 NFS_GPU1080_FAST_CUBE=1 NFS_PRES_DEDICATED_QUEUE=1 NFS_PRES_PACING=1; do
+          k="${kv%%=*}"; [ -z "${!k+x}" ] && export "$kv"
+        done
+        # Direct panel present caps the drawable at 1920x1200: only for native 720p/1080p without MetalFX.
+        case "${TTT2_SCALE:-1}" in 1|1.5) [ "${NFS_METALFX:-0}" = 1 ] || export NFS_N60_PANEL="${NFS_N60_PANEL:-1}" ;; esac
+        echo "Native 60: the game itself at 60 (render scale ${TTT2_SCALE:-1})"
       fi
     else
       export TTT2_FPS=30
@@ -199,4 +210,6 @@ if [ "${NFS_PRECOMPILE:-1}" != "0" ]; then
   echo "Preparing shaders used before on this Mac..."
   (unset TTT2_SHADER_THREADS; "$BIN" --precompile) || echo "(shader preparation skipped)"
 fi
+# The settings this run uses (for bug reports; paths are left out).
+echo "settings: $(env | grep -E '^(NFS|TTT2|MTL_HUD)_' | grep -vE '_(DIR|BIN|PATH|ROOT|FILE)=' | sort | tr '\n' ' ')"
 exec "$BIN" "$GAME"

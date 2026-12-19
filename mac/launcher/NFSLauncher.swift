@@ -6,29 +6,36 @@ import SwiftUI
 
 // MARK: - Settings Model
 
-/// One-click graphics presets (tested on an M1 Air). Changing any Advanced graphics option makes it "Custom".
+/// One-click graphics presets. Native presets = the game itself at 60, every frame real (2026-12-20: native 1080p held
+/// 59.9 on a hot M1 Air). Changing any Advanced graphics option makes it "Custom".
 enum GraphicsPreset: String, CaseIterable, Identifiable, Equatable {
-    case high
-    case balanced
-    case performance
+    case native720
+    case native1080
+    case native1440
+    case native4k
+    case sharp
     case custom
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
-        case .high: return "High"
-        case .balanced: return "Balanced"
-        case .performance: return "Performance"
+        case .native720: return "Native 720p 60"
+        case .native1080: return "Native 1080p 60"
+        case .native1440: return "Native 1440p 60"
+        case .native4k: return "Native 4K 60"
+        case .sharp: return "Sharp (720p + MetalFX)"
         case .custom: return "Custom"
         }
     }
 
     var subtitle: String {
         switch self {
-        case .high: return "1080p, sharpest. On an M1 Air it holds 60 for about 10 minutes, then gets warm; M2 and newer are fine"
-        case .balanced: return "720p, holds 60 for long sessions on an M1 Air (recommended)"
-        case .performance: return "720p, lighter filtering and reflections: coolest and quietest"
+        case .native720: return "The game at 60, 720p render: coolest, for long sessions on any Apple chip"
+        case .native1080: return "The game at 60, 1080p render. Tested: 60 for 26 min on a hot M1 Air"
+        case .native1440: return "The game at 60, 1440p render. For Pro/Max chips (not yet tested on one)"
+        case .native4k: return "The game at 60, 4K render. For Max/Ultra chips (not yet tested on one)"
+        case .sharp: return "The game at 60, 720p upscaled to your screen with MetalFX"
         case .custom: return "Your own mix, set under Advanced graphics"
         }
     }
@@ -36,32 +43,84 @@ enum GraphicsPreset: String, CaseIterable, Identifiable, Equatable {
     /// Applies the preset to the graphics options (no-op for Custom).
     func apply(to s: inout LauncherSettings) {
         switch self {
-        case .high:
-            s.resolution = .quality
-            s.outputResolution = OutputResolution.nearest(to: "1200", aspect: s.pictureShape.aspectValue)
-            s.filtering = .x16; s.reflections = .everyFrame; s.sharpening = .medium
-        case .balanced:
+        case .native720, .native1080, .native1440, .native4k:
+            s.metalFXUpscale = false
+            s.resolution = self == .native720 ? .balanced : self == .native1080 ? .quality : self == .native1440 ? .r1440 : .r2160
+            s.outputResolution = "native"
+            s.filtering = .x8; s.reflections = .everyFrame; s.sharpening = .off
+            s.frameRate = .true60
+        case .sharp:
+            s.metalFXUpscale = true
             s.resolution = .balanced; s.outputResolution = "native"
-            s.filtering = .x4; s.reflections = .every2nd; s.sharpening = .off
-        case .performance:
-            s.resolution = .balanced; s.outputResolution = "native"
-            s.filtering = .x2; s.reflections = .every4th; s.sharpening = .off
+            s.filtering = .x8; s.reflections = .everyFrame; s.sharpening = .medium
+            s.frameRate = .true60
         case .custom:
             break
         }
-        if self != .custom { s.metalFXUpscale = true }
         s.graphicsPreset = self
     }
 
     /// The preset whose values the options match, else Custom.
     static func matching(_ s: LauncherSettings) -> GraphicsPreset {
-        for p in [GraphicsPreset.high, .balanced, .performance] {
+        for p in [GraphicsPreset.native720, .native1080, .native1440, .native4k, .sharp] {
             var t = s
             p.apply(to: &t)
             if t.metalFXUpscale == s.metalFXUpscale && t.resolution == s.resolution && t.outputResolution == s.outputResolution && t.filtering == s.filtering &&
-                t.reflections == s.reflections && t.sharpening == s.sharpening { return p }
+                t.reflections == s.reflections && t.sharpening == s.sharpening && t.frameRate == s.frameRate { return p }
         }
         return .custom
+    }
+}
+
+/// This Mac's chip, read once (sysctl/ioreg). Picks the first-run preset; a saved choice is never overridden.
+struct MacChip {
+    let brand: String      // "Apple M1", "Apple M4 Max"
+    let model: String      // "MacBookAir10,1"
+    let gpuCores: Int
+    let generation: Int    // 1 for M1, 4 for M4, 0 unknown
+
+    static let current = MacChip.read()
+
+    var isFanless: Bool { model.hasPrefix("MacBookAir") }
+
+    var recommendedPreset: GraphicsPreset {
+        if gpuCores >= 30 && generation >= 3 { return .native4k }      // M3/M4/M5 Max, Ultra
+        if gpuCores >= 14 { return .native1440 }                         // Pro chips, M1/M2 Max
+        return .native1080                                               // base chips (M1 Air tested)
+    }
+
+    var summary: String {
+        let kind = isFanless ? "MacBook Air" : model.replacingOccurrences(of: #"[0-9,]+$"#, with: "", options: .regularExpression)
+        let cores = gpuCores > 0 ? ", \(gpuCores)-core GPU" : ""
+        return "\(brand) (\(kind)\(cores))"
+    }
+
+    private static func sysctl(_ name: String) -> String {
+        var size = 0
+        guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else { return "" }
+        var buf = [CChar](repeating: 0, count: size)
+        guard sysctlbyname(name, &buf, &size, nil, 0) == 0 else { return "" }
+        return String(cString: buf)
+    }
+
+    private static func read() -> MacChip {
+        let brand = sysctl("machdep.cpu.brand_string")
+        let model = sysctl("hw.model")
+        var cores = 0
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/ioreg")
+        p.arguments = ["-rc", "AGXAccelerator", "-d", "1"]
+        let pipe = Pipe(); p.standardOutput = pipe; p.standardError = FileHandle.nullDevice
+        if (try? p.run()) != nil {
+            let out = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            p.waitUntilExit()
+            if let r = out.range(of: #""gpu-core-count" = ([0-9]+)"#, options: .regularExpression) {
+                cores = Int(out[r].filter(\.isNumber)) ?? 0
+            }
+        }
+        var gen = 0
+        if let r = brand.range(of: #"M[0-9]+"#, options: .regularExpression) { gen = Int(brand[r].dropFirst()) ?? 0 }
+        return MacChip(brand: brand.isEmpty ? "Unknown Mac" : brand, model: model, gpuCores: cores, generation: gen)
     }
 }
 
@@ -99,6 +158,8 @@ enum ReflectionUpdates: String, CaseIterable, Identifiable, Equatable {
 }
 
 enum MetalFXResolution: String, CaseIterable, Identifiable, Equatable {
+    case r2160
+    case r1440
     case quality
     case balanced
     case performance
@@ -108,15 +169,19 @@ enum MetalFXResolution: String, CaseIterable, Identifiable, Equatable {
 
     var label: String {
         switch self {
-        case .quality: return "Quality: 1080p render (hottest)"
-        case .balanced: return "Balanced: 720p render (recommended)"
-        case .performance: return "Performance: 540p render (cooler)"
-        case .ultra: return "Ultra Performance: 360p render (coolest)"
+        case .r2160: return "4K render (Max/Ultra chips)"
+        case .r1440: return "1440p render (Pro/Max chips)"
+        case .quality: return "1080p render"
+        case .balanced: return "720p render"
+        case .performance: return "540p render (cooler)"
+        case .ultra: return "360p render (coolest)"
         }
     }
 
     var scale: String {
         switch self {
+        case .r2160: return "3"
+        case .r1440: return "2"
         case .quality: return "1.5"
         case .balanced: return "1"
         case .performance: return "0.75"
@@ -126,6 +191,8 @@ enum MetalFXResolution: String, CaseIterable, Identifiable, Equatable {
 
     static func from(preset: String?) -> MetalFXResolution {
         switch preset {
+        case "r2160": return .r2160
+        case "r1440": return .r1440
         case "quality": return .quality
         case "performance": return .performance
         case "ultra": return .ultra
@@ -262,12 +329,15 @@ enum FrameRateMode: String, CaseIterable, Identifiable, Equatable {
 
     var id: String { rawValue }
 
+    /// Frame generation to 120 only makes sense on a 120 Hz screen (on 60 Hz it halves the real frames: slow motion).
+    var available: Bool { self != .true120 || (NSScreen.main?.maximumFramesPerSecond ?? 60) >= 120 }
+
     var label: String {
         switch self {
-        case .fps30: return "30 fps"
-        case .smooth60: return "Smooth 60 (recommended)"
-        case .true60: return "True 60 fps (experimental)"
-        case .true120: return "True 120 fps (experimental, 120 Hz screens)"
+        case .fps30: return "30 fps (the game's own)"
+        case .smooth60: return "Smooth 60 (experimental: frame generation)"
+        case .true60: return "Native 60 (recommended)"
+        case .true120: return "Native 60 + frame generation 120 (experimental)"
         }
     }
 
@@ -364,16 +434,16 @@ enum SoundOutputMode: String, CaseIterable, Identifiable, Equatable {
 }
 
 struct LauncherSettings: Equatable {
-    var graphicsPreset: GraphicsPreset = .balanced
-    var filtering: TextureFiltering = .x4
-    var reflections: ReflectionUpdates = .every2nd
-    var resolution: MetalFXResolution = .balanced
+    var graphicsPreset: GraphicsPreset = .native1080
+    var filtering: TextureFiltering = .x8
+    var reflections: ReflectionUpdates = .everyFrame
+    var resolution: MetalFXResolution = .quality
     var antiAliasing: AntiAliasingMode = .off
     var sharpening: SharpeningMode = .off
     var pictureShape: PictureShape = .bars16x9
     var outputResolution: String = "native"
-    var metalFXUpscale: Bool = true
-    var frameRate: FrameRateMode = .fps30
+    var metalFXUpscale: Bool = false
+    var frameRate: FrameRateMode = .true60
     var metalHUD: Bool = false
     var vsync: VSyncMode = .off
     var cpuThreads: CPUThreadsMode = .multiCore
@@ -382,7 +452,12 @@ struct LauncherSettings: Equatable {
     var padMap: [String: String] = PadLayout.defaults(.xboxPlayStation)
     var soundOutput: SoundOutputMode = .stereo
 
-    static let recommended = LauncherSettings()
+    /// First-run settings: the preset this Mac's chip can hold.
+    static var recommended: LauncherSettings {
+        var s = LauncherSettings()
+        MacChip.current.recommendedPreset.apply(to: &s)
+        return s
+    }
 
     static let managedKeys: Set<String> = [
         "NFS_CUBE_THROTTLE",
@@ -686,6 +761,97 @@ struct LaunchFailure: Identifiable, Sendable {
     let subtitle: String
     let logTail: String
     let logURL: URL?
+    var report: CrashReport? = nil
+}
+
+/// A crash report with only what helps fix the game: Mac model, macOS, RAM, versions, graphics settings and the end of
+/// the game log. User name, computer name, folders, network addresses and e-mail addresses are removed. The player
+/// sees the exact file ("See exactly what will be sent") and posts it themselves as a GitHub issue.
+struct CrashReport: Sendable {
+    let fileURL: URL
+    let summary: String
+
+    static let issuesURL = "https://github.com/Zen-recomp/Need.for.Speed.Most.Wanted.U-Zen/issues/new"
+
+    static func scrub(_ text: String) -> String {
+        var t = text
+        let home = NSHomeDirectory()
+        if !home.isEmpty { t = t.replacingOccurrences(of: home, with: "~") }
+        t = t.replacingOccurrences(of: #"/Users/[^/\s]+"#, with: "~", options: .regularExpression)
+        for name in [NSUserName(), NSFullUserName(), ProcessInfo.processInfo.hostName, Host.current().localizedName ?? ""]
+        where name.count >= 3 {
+            t = t.replacingOccurrences(of: name, with: "<removed>", options: .caseInsensitive)
+        }
+        let patterns = [
+            #"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"#,                       // e-mail
+            #"\b(?:\d{1,3}\.){3}\d{1,3}\b"#,                                          // IPv4
+            #"\b(?:[0-9A-Fa-f]{1,4}:){3,7}[0-9A-Fa-f]{1,4}\b"#,                         // IPv6
+            #"\b(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}\b"#,                               // MAC address
+            #"\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b"#, // UUID
+        ]
+        for pat in patterns { t = t.replacingOccurrences(of: pat, with: "<removed>", options: .regularExpression) }
+        return t
+    }
+
+    static func make(reason: String, logURL: URL, settingsURL: URL?, repoRoot: URL?) -> CrashReport? {
+        let chip = MacChip.current
+        let os = ProcessInfo.processInfo.operatingSystemVersionString
+        let ram = ProcessInfo.processInfo.physicalMemory / (1 << 30)
+        let app = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "?"
+        var runtime = "?"
+        if let r = repoRoot, let c = try? String(contentsOf: r.appendingPathComponent("tools/wiiu/runtime_commit.txt"), encoding: .utf8) {
+            runtime = String(c.trimmingCharacters(in: .whitespacesAndNewlines).prefix(12))
+        }
+        var settings = ""
+        if let u = settingsURL, let text = try? String(contentsOf: u, encoding: .utf8) {
+            settings = text.split(whereSeparator: \.isNewline)
+                .filter { $0.hasPrefix("NFS_") || $0.hasPrefix("TTT2_") }
+                .filter { !$0.contains("_DIR=") && !$0.contains("_PAD_MAP=") }
+                .joined(separator: "\n")
+        }
+        let log = BundleHelper.tailLog(at: logURL, maxLines: 200)
+        let summary = """
+        **What happened:** \(reason)
+        **Mac:** \(chip.summary), \(ram) GB RAM
+        **macOS:** \(os)
+        **Launcher:** \(app), runtime \(runtime)
+        """
+        let body = scrub("""
+        NFS Most Wanted U (Zen) crash report
+        \(summary.replacingOccurrences(of: "**", with: ""))
+
+        --- Game settings ---
+        \(settings)
+
+        --- Last 200 lines of the game log ---
+        \(log)
+        """)
+        let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/NFS Most Wanted")
+        let df = DateFormatter(); df.locale = Locale(identifier: "en_US_POSIX"); df.dateFormat = "yyyyMMdd-HHmmss"
+        let url = dir.appendingPathComponent("crash-report-\(df.string(from: Date())).txt")
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try Data(body.utf8).write(to: url)
+        } catch { return nil }
+        return CrashReport(fileURL: url, summary: scrub(summary))
+    }
+
+    /// Copies the report to the clipboard and opens a pre-filled GitHub issue; the player reviews and submits it.
+    func send() {
+        guard let text = try? String(contentsOf: fileURL, encoding: .utf8) else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("```\n\(text)\n```", forType: .string)
+        let body = """
+        \(summary)
+
+        **What I was doing:** (menu, driving, a race, a cutscene...)
+
+        **Crash report:** it is in your clipboard. Click here and press Cmd+V to paste it.
+        """
+        var c = URLComponents(string: CrashReport.issuesURL)!
+        c.queryItems = [URLQueryItem(name: "title", value: "Crash report"), URLQueryItem(name: "body", value: body)]
+        if let u = c.url { NSWorkspace.shared.open(u) }
+    }
 }
 
 enum BundleHelper {
@@ -1352,7 +1518,8 @@ final class LauncherModel: ObservableObject {
                 title: "Game exited unexpectedly",
                 subtitle: reasonText,
                 logTail: BundleHelper.tailLog(at: logURL, maxLines: 15),
-                logURL: logURL
+                logURL: logURL,
+                report: CrashReport.make(reason: reasonText, logURL: logURL, settingsURL: envFileURL, repoRoot: repoRoot)
             )
         }
     }
@@ -1650,22 +1817,6 @@ struct ContentView: View {
         Form {
             Section {
                 SettingRow(
-                    title: "Frame rate",
-                    subtitle: model.settings.frameRate == .smooth60
-                        ? "The game runs at 30 and a blended in-between frame is added: 60 on screen, runs warmer"
-                        : "30 is the game's own (coolest). Smooth 60 adds in-between frames. True 60/120 run the game itself faster (experimental)"
-                ) {
-                    Picker("", selection: $model.settings.frameRate) {
-                        ForEach(FrameRateMode.allCases) { fps in
-                            Text(fps.label).tag(fps)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize()
-                }
-
-                SettingRow(
                     title: "Graphics preset",
                     subtitle: model.settings.graphicsPreset.subtitle
                 ) {
@@ -1685,7 +1836,28 @@ struct ContentView: View {
                     .fixedSize()
                 }
 
+                Text("Detected \(MacChip.current.summary). Recommended: \(MacChip.current.recommendedPreset.label)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
                 DisclosureGroup(isExpanded: $model.showAdvancedGraphics) {
+                    SettingRow(
+                        title: "Frame rate",
+                        subtitle: model.settings.frameRate == .true60
+                            ? "Native 60: every frame is a real game frame (no flicker). The others are experimental"
+                            : "Experimental: 30 is the game's own; Smooth 60 and 120 add generated frames (can flicker)"
+                    ) {
+                        Picker("", selection: custom(\.frameRate)) {
+                            ForEach(FrameRateMode.allCases) { fps in
+                                Text(fps.available ? fps.label : fps.label + " - needs a 120 Hz screen").tag(fps)
+                                    .disabled(!fps.available)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .fixedSize()
+                    }
+
                     SettingRow(
                         title: "MetalFX upscaling",
                         subtitle: "Off: the game's picture is stretched to the screen without MetalFX (softer, slightly cooler)"
@@ -2070,6 +2242,26 @@ struct LaunchErrorSheet: View {
             }
             .frame(minHeight: 160, maxHeight: 260)
             .background(Color.secondary.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
+
+            if let report = failure.report {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Help us fix it: send this crash report")
+                        .font(.subheadline.weight(.semibold))
+                    Text("Only your Mac model, macOS version, game settings and the end of the game log. Your name, folders and network details are removed. It opens as a GitHub issue that you review and submit yourself.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Button("See exactly what will be sent") { NSWorkspace.shared.open(report.fileURL) }
+                            .buttonStyle(.link)
+                        Spacer()
+                        Button("Send report") { report.send() }
+                            .buttonStyle(.borderedProminent)
+                    }
+                }
+                .padding(10)
+                .background(accentOrange.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
+            }
 
             HStack {
                 if let url = failure.logURL {
