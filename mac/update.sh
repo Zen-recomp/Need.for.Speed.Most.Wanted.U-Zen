@@ -63,7 +63,8 @@ quick_ok() {
   esac
 }
 MODE=full
-if [ "$OLD" != none ] && git -C "$ROOT" merge-base --is-ancestor "$OLD" FETCH_HEAD 2>/dev/null \
+# (Any commit this copy has, also one GitHub's history no longer holds after a rewrite: the diff is still exact.)
+if [ "$OLD" != none ] && git -C "$ROOT" cat-file -e "$OLD^{commit}" 2>/dev/null \
    && [ -x "$APP/Contents/MacOS/ttt2" ] && [ -f "$APP/Contents/MacOS/NFSLauncher" ] && command -v swiftc >/dev/null; then
   MODE=quick
   while IFS= read -r f; do [ -z "$f" ] || quick_ok "$f" || { MODE=full; echo "Needs a full build: $f changed"; break; }; done \
