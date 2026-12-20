@@ -248,9 +248,6 @@ or convert it to `.wua` in Cemu as above.
 
 - **Tested on one Mac only:** an M1 MacBook Air (8 GB, fanless), macOS 26. Other Macs should work,
   but nobody has tried them yet.
-- **60 fps is frame generation.** The game itself still runs at 30 (as on the Wii U), so controls
-  respond as at 30, and generated frames can smear a little at the screen edges in fast turns.
-  It needs macOS 26 or later (on older macOS the game plays at 30) and was tested in fullscreen.
 - **New renderer:** the built-in Metal renderer replaced Vulkan/MoltenVK for 30 and 60 fps (all
   launcher settings carried over: FXAA, sharpening, zoom-fill, VSync, car-reflection throttle).
   If something draws wrong that looked right before, please open an issue.
