@@ -25,6 +25,8 @@
 > [!IMPORTANT]
 > **This repository contains no copyrighted game files, code, assets, or keys.** You build the port locally on your own Mac from your own legally obtained copy of *Need for Speed: Most Wanted U* (2012, Wii U). Built binaries and generated code must never be redistributed.
 
+Looking for the **iPadOS** port (Beta v1 — MetalFX Frame Gen 60, no JIT, free sideload)? See **[Need.for.Speed.Most.Wanted.U-Zen-iPad](https://github.com/Zen-recomp/Need.for.Speed.Most.Wanted.U-Zen-iPad)**.
+
 ---
 
 ## Table of Contents
