@@ -1586,23 +1586,29 @@ struct SettingRow<Control: View>: View {
     }
 }
 
+/// The (?) badge's own state. An ObservableObject, not @State: @State needs Xcode's SwiftUI
+/// macro plugin on macOS 27, and the launcher must build with the Command Line Tools alone.
+final class InfoBadgeState: ObservableObject {
+    @Published var shown = false
+    @Published var hovering = false
+}
+
 /// A small (?) next to a setting: hover (or click) shows what the option does.
 struct InfoBadge: View {
     let text: String
-    @State private var shown = false
-    @State private var hovering = false
+    @StateObject private var state = InfoBadgeState()
 
     var body: some View {
         Image(systemName: "questionmark.circle")
             .font(.system(size: 12))
-            .foregroundStyle(hovering ? .primary : .secondary)
+            .foregroundStyle(state.hovering ? .primary : .secondary)
             .contentShape(Rectangle())
             .onHover { inside in
-                hovering = inside
-                shown = inside
+                state.hovering = inside
+                state.shown = inside
             }
-            .onTapGesture { shown.toggle() }
-            .popover(isPresented: $shown, arrowEdge: .bottom) {
+            .onTapGesture { state.shown.toggle() }
+            .popover(isPresented: $state.shown, arrowEdge: .bottom) {
                 Text(text)
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
