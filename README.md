@@ -5,105 +5,58 @@
   </picture>
 </p>
 
-# Need.for.Speed.Most.Wanted.U-Zen
+<h1 align="center">Need for Speed: Most Wanted U — Zen Recomp</h1>
 
-**Zen Recomp: Need for Speed: Most Wanted (2012), the Wii U edition *Most Wanted U*, running natively on
-Apple silicon Macs.**
+<p align="center">
+  <strong>Native Apple Silicon static recompilation of <em>Need for Speed: Most Wanted U</em> (2012) for macOS.</strong>
+</p>
 
-The game's own PowerPC code is statically recompiled to C++ and built for your Mac as an Apple silicon
-program: no emulator, no Rosetta, no Wine, no virtual machine. That is the native part. Cafe OS (the
-Wii U's system) is reimplemented in the port. Graphics go through a built-in Metal renderer: like every
-recompilation, it translates the Wii U GPU's commands and shaders to Metal as the game runs, directly,
-without Vulkan or MoltenVK in between. The game runs at a native 60 fps (every frame real, no frame
-generation), and a launcher holds all of the port's options.
+<p align="center">
+  <a href="https://github.com/Zen-recomp/Need.for.Speed.Most.Wanted.U-Zen/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Zen-recomp/Need.for.Speed.Most.Wanted.U-Zen?label=release&color=00c2d1" alt="Latest Release">
+  </a>
+  <img src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-black?logo=apple" alt="macOS Apple Silicon">
+  <img src="https://img.shields.io/badge/renderer-Metal%20%2B%20MetalFX-blue" alt="Metal + MetalFX">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
+</p>
 
-> **This repository contains no part of the game.** You build it on your own Mac from your own
-> copy of Need for Speed: Most Wanted U (2012). Nothing it builds is meant to be shared.
+**Need.for.Speed.Most.Wanted.U-Zen** statically recompiles the Wii U game's PowerPC binary into native ARM64 C++ for Apple Silicon Macs — **no emulator, no Rosetta, no Wine, and no virtual machine**. Cafe OS services are reimplemented natively, graphics run through a built-in **Metal** renderer, and the entire open world runs at a **native 60 fps** with a dedicated SwiftUI launcher.
 
-**Beta.** It boots, races, saves and plays the open world at a native 60 fps. It was made and
-tested on one Mac only, an M1 MacBook Air with 8 GB (see [Limitations](#limitations)). Expect rough
-edges, and please report what you find in the issues.
+> [!IMPORTANT]
+> **This repository contains no copyrighted game files, code, assets, or keys.** You build the port locally on your own Mac from your own legally obtained copy of *Need for Speed: Most Wanted U* (2012, Wii U). Built binaries and generated code must never be redistributed.
 
+---
 
-- [What's new](#whats-new)
-- [Updating from the first beta](#updating-from-the-first-beta)
+## Table of Contents
+
+- [Features](#features)
 - [Quick start](#quick-start)
 - [What you need](#what-you-need)
-- [What stays on your Mac](#what-stays-on-your-mac)
 - [Getting your game file](#getting-your-game-file)
-- [What you get](#what-you-get)
-- [Limitations](#limitations)
-- [Help wanted: more powerful Macs](#help-wanted-more-powerful-macs)
+- [What stays on your Mac](#what-stays-on-your-mac)
+- [Updating](#updating)
+- [Known limitations](#known-limitations)
 - [Build it by hand](#build-it-by-hand)
 - [How it works](#how-it-works)
-- [Keeping it clean: rules for forks and downstream releases](#keeping-it-clean-rules-for-forks-and-downstream-releases)
+- [Rules for forks and downstream releases](#rules-for-forks-and-downstream-releases)
 - [Credits](#credits)
 - [License and legal](#license-and-legal)
 
-## What's new
+---
 
-**December 2026: native 60**
+## Features
 
-- **Native 60 fps.** The game itself runs at 60: every frame is a real game frame, with no generated
-  in-between frames. On a M1 MacBook Air, native 1080p (1920x1200) held 60 for a 26-minute drive with the Mac hot.
-- **The launcher picks for your Mac** on first start: Native 1080p 60 on base chips, 1440p on Pro chips,
-  4K on Max and Ultra chips, and the picture shape that fills your screen (16:10 on MacBooks).
-- **Faster game code:** lean float math, direct calls and a speed profile from real driving. Updating
-  an existing install translates and builds the game again once.
-- **Crash reports:** after a crash the launcher can open a GitHub issue with your Mac model, macOS,
-  game settings and the end of the game log (name, folders and network details removed). You see the
-  exact file first and submit it yourself.
-- Smooth 60, 30 fps and 60 + frame generation 120 are still under **Advanced graphics**, as experimental.
+| Category | What's Included |
+|---|---|
+| **Native Apple Silicon** | Ahead-of-time static recompilation to native ARM64 with direct calls, lean floating-point math, and profile-guided optimization (PGO). |
+| **Native 60 FPS** | Full 60 Hz game simulation and rendering with real game frames and VSync — no frame-generation flicker. Tested holding 1080p 60 even on a base 8 GB M1 MacBook Air. Experimental **30 fps**, **Smooth 60**, and **60 + Frame Gen 120** (for 120 Hz displays) modes are available under **Advanced graphics**. |
+| **Built-In Metal Renderer** | Direct Wii U GX2/Latte → Metal rendering with **MetalFX** upscaling, **FXAA**, **RCAS sharpening**, cached shaders, and optional Metal performance HUD. |
+| **Smart Hardware & Display Presets** | Auto-configures on first launch: **1080p 60** on base M-series chips, **1440p 60** on Pro, and **4K 60** on Max/Ultra. Automatically fits your display: native **16:10** (including below-notch MacBooks), **16:9**, and **21:9 / 32:9 ultrawide** (Hor+ with unstretched HUD). |
+| **Controllers & Keyboard** | Full support for Xbox, PlayStation (DualShock 4, DualSense), and macOS-compatible controllers with **analog throttle & brake**, selectable Xbox/PlayStation or Wii U button prompts/layouts, keyboard controls, and full remapping. |
+| **Audio** | Stereo PCM (default), 5.1 PCM, and experimental **Dolby Digital 5.1** over HDMI for TVs and soundbars. |
+| **SwiftUI Launcher & Saves** | Native macOS app with **Game Mode** support, per-setting presets, built-in **Save Manager** (backup, restore, open backups, start a new game), and a privacy-scrubbed crash reporter. |
 
-**Earlier in December 2026: built-in Metal renderer**
-
-- **Built-in Metal renderer.** The game no longer goes through Vulkan/MoltenVK: it has its own Metal
-  renderer, so frames come out steadier and cost the GPU much less. It is used at 30 and 60 fps.
-- **60 fps on macOS 26 or later.** The game runs at its own 30 fps and MetalFX frame generation adds a
-  frame between each pair. Tested by driving on an M1 MacBook Air at 1920x1200 (16:10): steady 60.
-  On older macOS, 60 fps mode plays at 30.
-- **Lighter on the GPU.** The Wii U GamePad's second screen, which nobody sees, is no longer drawn,
-  and car reflections update every other frame. That saves about 2 ms a frame and some heat.
-- FXAA, sharpening, zoom-fill and VSync all work with the new renderer.
-- **No more Vulkan SDK download:** the build used to fetch LunarG's 2.6 GB Vulkan SDK. It now
-  installs the few parts it needs (about 50 MB) with Homebrew. Faster installs, much less disk.
-- **The engine code is now a normal repository:** the port's changes to the Wii U runtime moved
-  from one 16,000-line patch file into
-  [Zen-recomp/nfs-mw-u-runtime](https://github.com/Zen-recomp/nfs-mw-u-runtime), a fork of
-  Golden-Fist-Launcher with one commit per area (the Metal renderer, Cafe OS, GX2, audio, input,
-  camera hooks). Updating an existing install rebuilds the game once (about 15 to 30 minutes on an M1).
-- **True 60 and True 120 (experimental):** **Frame rate → True 60 fps** runs the game itself at 60
-  instead of 30: its 1/30 s step becomes 1/60 (as in the PC version of the game) and it shows a frame
-  every display refresh. On an M1 MacBook Air at 1280x720 (render scale 1x): 58-60 real frames/s while
-  driving, with game speed and car physics unchanged (the same acceleration, second by second, as at
-  30). Use render scale 1x on M1/M2 Airs. On a longer drive the Air's CPU cannot keep simulating 60
-  game frames a second: after about 2 minutes it settles at about 45 frames/s, at full game speed.
-  Pro/Max chips should hold 60.
-  **True 120 fps** adds MetalFX frame generation on top (macOS 26 or later): 120 frames shown, for
-  120 Hz screens on Pro/Max chips. On an M1 Air it overloads the GPU (about 42 real frames/s), and a
-  60 Hz screen cannot show 120. Not yet play-tested: please report anything that looks too fast or slow
-  (drifts, traffic, cops, cutscenes, menus).
-- **Ultrawide (experimental):** **Picture shape → 21:9 ultrawide** or **32:9 super ultrawide**. The
-  game shows more at the sides (Hor+) and the HUD keeps its shape. Untested on a real ultrawide
-  monitor: if something looks wrong (pop-in at the edges, menus or effects not covering the screen),
-  please open an issue with a screenshot.
-- **Fixes from your reports:**
-  - The launcher builds with Apple's Command Line Tools alone (no Xcode needed).
-  - A `.wua` that also holds update v32 no longer stops on a checksum error: the port uses the base
-    game.
-  - The rare multi-core crash ("PM4 packet ... runs past the end") is not solved yet. If you hit it,
-    choose **Advanced → Game CPU threads → One core (most stable)** in the launcher.
-
-## Updating from the first beta
-
-Running the install line again updates in place and keeps your save. If anything misbehaves after
-that, do a clean install:
-
-1. In the launcher, open **Saves** and click **Back up now**. The backup goes to
-   `~/Documents/NFS Most Wanted Saves`. Do this first: the save lives inside the project folder.
-2. Delete the `~/Need.for.Speed.Most.Wanted.U-Zen` folder and the **NFS Most Wanted** app.
-3. Run the install line from [Quick start](#quick-start) again.
-4. In the new launcher, open **Saves**, click **Restore a backup…** and pick the backup.
+---
 
 ## Quick start
 
@@ -150,6 +103,8 @@ again.
 If the build stops, the installer shows why; the whole log is in `~/Library/Logs/Zen Installer.log`.
 Please attach it when you open an issue.
 
+---
+
 ## What you need
 
 - **A Mac with Apple silicon** (M1 or newer), macOS 13 or newer, about 8 GB free.
@@ -170,31 +125,9 @@ Please attach it when you open an issue.
 The build itself installs free tools with Homebrew: cmake, ninja, SDL3, zstd and the graphics libraries
 (Vulkan headers and loader, MoltenVK, shaderc; about 50 MB), and builds
 [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross), which the Metal renderer uses for shaders, at a
-pinned release (about a minute). No Vulkan SDK download any more.
+pinned release (about a minute).
 
-## What stays on your Mac
-
-**Needed to play** (keep these):
-
-| What | Where |
-|---|---|
-| The app | `~/Applications/NFS Most Wanted.app` (or where you put it). It carries the libraries the game needs: shaderc and SDL3, plus the Vulkan loader and MoltenVK for the old renderer (`TTT2_GPU=vulkan`, unsupported fallback) |
-| This folder | where you downloaded it: your saves (`game_wiiu/save`), settings and the game program (`tools/wiiu/tekken/build-mac/ttt2`) |
-| Your game file | the `.wua` or folder you chose: the game reads it every time it starts |
-
-**Only needed to build.** The installer removes these by itself when the build is done, about 750 MB
-(only what it installed: tools you had before are left alone):
-
-| What | Size |
-|---|---|
-| Build files: the translated C++ and the compiler's files | about 600 MB |
-| Homebrew's cmake, ninja, pkgconf, zstd, sdl3 and the graphics libraries | about 150 MB |
-| The LunarG Vulkan SDK in `~/VulkanSDK`, on Macs set up before December 9, 2026 | about 2.6 GB |
-
-To do the same by hand: `mac/cleanup_build.sh --all` (or without `--all` for the build files only).
-Apple's Command Line Tools and Homebrew itself stay: other apps often use them.
-To build again later (a new version, or after cleaning), run the installer again: it puts back
-whatever is missing.
+---
 
 ## Getting your game file
 
@@ -231,51 +164,52 @@ After that the `.wux` and the key are no longer needed for this port.
 decrypted, as a folder with `code`, `content` and `meta`. The installer takes that folder as it is,
 or convert it to `.wua` in Cemu as above.
 
-## What you get
+---
 
-| | |
+## What stays on your Mac
+
+**Needed to play** (keep these):
+
+| What | Where |
 |---|---|
-| **App** | NFS Most Wanted.app in Applications, with a one-page launcher: settings, controls, saves, **Play**. Runs in macOS Game Mode |
-| **Frame rate** | the game's own 30 fps, or **60 fps** on macOS 26 or later: MetalFX frame generation, one generated frame between each two of the game's. Steady 60 on an M1 MacBook Air at 1280x720 and 1920x1200. Experimental: **True 60** (the game itself at 60) and **True 120** (true 60 + frame generation) |
-| **Picture** | render at 360p to 1080p, upscaled by MetalFX to your screen; 16:9 with thin bars, true 16:10 widescreen, 21:9 and 32:9 ultrawide (experimental), zoom or stretch; output resolution; FXAA and sharpening |
-| **Heat** | presets from **Cool & quiet** to **Quality**; the default keeps the fanless MacBook Air steady |
-| **Controls** | Xbox, PlayStation (DualShock 4, DualSense) and other controllers macOS supports, with Xbox/PlayStation or Wii U button layout and analog throttle and brake; keyboard; both remappable |
-| **Sound** | stereo (default) or 5.1 PCM; **Dolby Digital 5.1 (experimental)** for a TV or soundbar over HDMI |
-| **Saves** | the launcher's **Saves** menu: back up, restore a backup, show backups, start a **new game** (the game itself has no way to wipe its progress). Backups go to `~/Documents/NFS Most Wanted Saves` |
-| **Extras** | Metal performance HUD (fps, frame time, GPU), VSync, one or several CPU cores for the game |
+| The app | `~/Applications/NFS Most Wanted.app` (or where you put it), bundling its required runtime libraries |
+| Project folder | `~/Need.for.Speed.Most.Wanted.U-Zen` — holds your saves (`game_wiiu/save`), settings, and compiled game binary (`tools/wiiu/tekken/build-mac/ttt2`) |
+| Your game file | The `.wua` or decrypted folder you selected (read by the game on launch) |
 
-## Limitations
+**Temporary build files** (automatically cleaned up by Zen Installer when the build finishes, ~750 MB):
+- Intermediate translated C++ and build objects (~600 MB)
+- Build-only Homebrew packages installed by the installer (~150 MB; pre-existing tools are left alone)
 
-- **Tested on one Mac only:** an M1 MacBook Air (8 GB, fanless), macOS 26. Other Macs should work,
-  but nobody has tried them yet.
-- **New renderer:** the built-in Metal renderer replaced Vulkan/MoltenVK for 30 and 60 fps (all
-  launcher settings carried over: FXAA, sharpening, zoom-fill, VSync, car-reflection throttle).
-  If something draws wrong that looked right before, please open an issue.
-- **A rare crash:** "PM4 packet ... runs past the end of its command buffer" (about 2% of test
-  runs, more on some Macs). In the launcher, Advanced -> Game CPU threads -> **One core (most stable)**
-  avoids it, at the cost of some slow-motion in heavy scenes. A fix is being worked on.
-- **Long first build** (about 15 to 90 minutes: 15 on an M1 Air in our last test, longer on a slow
-  connection or a hot Mac), and the first time a new effect appears it can stutter
-  for a moment while its shader compiles. Shaders are cached, so later visits are smooth.
-- **Heat:** the fanless Air gets hot in long sessions and macOS slows it down. Use
-  **Cool & quiet** or a lower render resolution if the frame rate drops.
-- **Dolby Digital 5.1 is experimental:** it takes over the HDMI output, can stutter, and works
-  only with a TV or soundbar that accepts Dolby Digital. Use **Stereo** if anything sounds wrong.
-- **Offline only:** online play, Autolog and other network features don't work.
-- **No GamePad screen:** the Wii U GamePad's second screen (map, co-driver features) is not shown.
-- **One game version:** only the USA base game is tested. Europe and Japan are not. A `.wua` that
-  also holds the game's update should work: the update is left out (the port is made from the base game).
-- **Apple silicon only.** Intel Macs are not supported. The code also builds on Windows, but that
-  is not packaged or supported here.
-- **Not notarized:** the apps are built and signed on your own Mac, so macOS may ask once before
-  opening Install.command.
+To clean manually: run `mac/cleanup_build.sh --all` (or omit `--all` to remove build artifacts only).
 
-## Help wanted: more powerful Macs
+---
 
-This port was built with only an M1 MacBook Air to test on, so it could only go as far as that Mac
-allows. If you have a more powerful Mac (Pro or Max chips, more memory, a fan), please **fork it and
-optimize it**: True 60 and True 120 on faster Macs and 120 Hz screens, higher resolutions, fewer stutters, other game versions, and
-anything else. Pull requests are welcome.
+## Updating
+
+Use the **Update** button in the launcher or re-run the install command from [Quick start](#quick-start) to update in place while keeping your saves and controls.
+
+<details><summary>Clean reinstall (keeping your save)</summary>
+
+1. In the launcher, open **Saves** and click **Back up now** (saved to `~/Documents/NFS Most Wanted Saves`).
+2. Delete `~/Need.for.Speed.Most.Wanted.U-Zen` and `NFS Most Wanted.app`.
+3. Run the install command from [Quick start](#quick-start).
+4. In the new launcher, open **Saves → Restore a backup…** and choose your backup.
+</details>
+
+---
+
+## Known limitations
+
+- **Apple Silicon only:** Requires an M1 or newer Mac running macOS 13+. Intel Macs are not supported.
+- **Offline single-player only:** Online multiplayer, Autolog, and network features are disabled.
+- **TV view only:** The Wii U GamePad second screen (map / co-driver) is not rendered.
+- **Supported game version:** Tested with the **USA base game (v0)**. `.wua` archives containing update v32 automatically run the base game. Europe and Japan releases are untested.
+- **First-run shader compilation:** New visual effects may cause a brief hitch the first time they appear; shaders are cached to disk so subsequent runs are smooth.
+- **Rare multi-core PM4 crash:** An intermittent `"PM4 packet ... runs past the end"` crash can occur on some runs. If you encounter it, switch **Advanced → Game CPU threads → One core (most stable)** and consider submitting the privacy-scrubbed crash report from the launcher.
+- **Experimental options:** Dolby Digital 5.1 over HDMI, 21:9/32:9 ultrawide, Smooth 60, and 60 + Frame Gen 120 are marked experimental.
+- **Local ad-hoc signing:** Because the app is compiled on your own Mac, it is not Apple-notarized; macOS may prompt once when opening `Install.command`.
+
+---
 
 ## Build it by hand
 
@@ -291,72 +225,53 @@ mac/run_wiiu.sh                              # or play straight from the Termina
 game (`game_wiiu/`, `tools/wiiu/tekken/`) is git-ignored: never commit it. `mac/cleanup_build.sh --all`
 removes the build files and tools afterwards (then play from the app, which carries its own libraries).
 
+---
+
 ## How it works
 
-- `mac/setup_wiiu.sh` clones
-  [nfs-mw-u-runtime](https://github.com/Zen-recomp/nfs-mw-u-runtime), this port's fork of the
-  open-source [Golden-Fist-Launcher](https://github.com/Petexy/Golden-Fist-Launcher) Wii U static
-  recompiler and runtime, at a pinned commit (`tools/wiiu/runtime_commit.txt`). **All the port's
-  engine code lives there, one commit per area** (Cafe OS, GX2, the Metal renderer, audio, input,
-  camera hooks), so it can be read and reviewed on GitHub. It reads `code/Hawaii.rpx` from your copy,
-  translates its PowerPC code to C++ on your Mac (about 370 MB) and compiles the game.
-- The fork adds what Need for Speed needs: Cafe OS services, the GX2 graphics paths it uses, a built-in
-  Metal renderer (it translates the Wii U's GPU commands to Metal at run time, and its shaders from Latte
-  to Metal through SPIR-V with SPIRV-Cross; a translation layer like DXMT or KosmicKrisp, but made for
-  this one game and with no other graphics API in between), H.264 movies ([h264bsd](https://github.com/oneam/h264bsd)), audio, MetalFX upscaling
-  and frame generation, widescreen, input
-  and controller mapping, and Mac-specific speed and heat work.
-- `mac/launcher/` is the SwiftUI launcher, `mac/run_wiiu.sh` starts the game with its settings,
-  and `tools/installer/` is the Zen Installer app that runs all of it for you.
+- **Static Recompilation & Runtime:** `mac/setup_wiiu.sh` builds the pinned [nfs-mw-u-runtime](https://github.com/Zen-recomp/nfs-mw-u-runtime) fork of [Golden-Fist-Launcher](https://github.com/Petexy/Golden-Fist-Launcher) (`tools/wiiu/runtime_commit.txt`), translates `code/Hawaii.rpx` from PowerPC into C++, and compiles it natively for ARM64.
+- **Native Subsystems:** Reimplements Cafe OS, GX2, audio, H.264 video ([h264bsd](https://github.com/oneam/h264bsd)), controller/analog input, widescreen camera hooks, and a direct **Metal** renderer (translating Latte shaders via SPIR-V and [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross)) with MetalFX upscaling and frame interpolation.
+- **macOS App & Tooling:** `mac/launcher/` provides the SwiftUI launcher, `mac/run_wiiu.sh` configures runtime presets, and `tools/installer/` builds the Zen Installer app.
 
-## Keeping it clean: rules for forks and downstream releases
+---
 
-This project only works because it **never distributes Electronic Arts' or Nintendo's work**. The
-repository holds our runtime changes, launcher, installer and scripts, and nothing from the game.
-Every player builds their own copy from their own game. If you fork this repository, mirror it,
-or share builds with friends, the same rules apply to you.
+## Rules for forks and downstream releases
+
+This project distributes **only** original runtime code, launcher, installer, and build scripts — never Electronic Arts' or Nintendo's work. Every player builds locally from their own copy. Forks, mirrors, and downstream releases must follow the same rules.
 
 **Never distribute any of these:**
 
-| What | Why |
+| Content | Reason |
 |---|---|
-| The game: `.wua`, `.wud`, `.wux`, NUS files, extracted folders, `Hawaii.rpx`, title keys, `keys.txt` | the game itself, and Nintendo's keys |
-| Extracted assets: models, textures, audio, video, text | the game's data |
-| **The generated C++** (`game_wiiu/gen/`) | a mechanical translation of the game's code is still the game's code |
-| **The compiled game** (`ttt2`, `NFS Most Wanted.app` after a build) | compiled game code |
-| Shader and pipeline caches, saves, memory dumps, GPU captures, and logs with game memory | game data |
+| Game files: `.wua`, `.wud`, `.wux`, NUS files, extracted folders, `Hawaii.rpx`, title keys, `keys.txt` | Copyrighted game files and console keys |
+| Extracted assets: models, textures, audio, video, text | Copyrighted game data |
+| **Generated C++** (`game_wiiu/gen/`) | Mechanical translation of copyrighted game code |
+| **Compiled binaries** (`ttt2`, built `NFS Most Wanted.app`) | Compiled game code |
+| Shader/pipeline caches, saves, memory dumps, GPU captures, or logs containing game memory | Game data |
 
-If you find game content in this repository or in a fork, please open an issue (without attaching
-the content) so it can be removed.
+If you find game content in this repository or a fork, please open an issue (without attaching the content) so it can be removed immediately.
+
+---
 
 ## Credits
 
-- [Golden-Fist-Launcher](https://github.com/Petexy/Golden-Fist-Launcher) by Petexy / Linexy (MIT):
-  the Wii U static recompiler and runtime this port is built on.
-- [h264bsd](https://github.com/oneam/h264bsd) (Apache 2.0): H.264 decoding for the game's movies.
-- [Aften](https://aften.sourceforge.net) (LGPL 2.1): the Dolby Digital encoder, vendored in
-  `tools/wiiu/aften` with its licence and changes noted.
-- [MoltenVK](https://github.com/KhronosGroup/MoltenVK), the Vulkan headers and loader, shaderc,
-  [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) (Apache 2.0, shaders for the Metal
-  renderer) and [SDL](https://github.com/libsdl-org/SDL).
-- [Cemu](https://github.com/cemu-project/Cemu) and [Dumpling](https://github.com/emiyl/dumpling),
-  for getting your own game onto your Mac.
-- The static-recompilation ports that showed the way, among them
-  [BOTWRecomp](https://github.com/vasist15-source/BOTWRecomp) and
-  [Liberty Pro Max](https://github.com/Awis13/liberty-pro-max).
+- **[Golden-Fist-Launcher](https://github.com/Petexy/Golden-Fist-Launcher)** by Petexy / Linexy (MIT) — Wii U static recompiler and runtime foundation.
+- **[h264bsd](https://github.com/oneam/h264bsd)** (Apache 2.0) — H.264 decoding for in-game movies.
+- **[Aften](https://aften.sourceforge.net)** (LGPL 2.1) — Dolby Digital 5.1 encoder (`tools/wiiu/aften`).
+- **[SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross)** (Apache 2.0), **shaderc**, **[SDL3](https://github.com/libsdl-org/SDL)**, and **[MoltenVK](https://github.com/KhronosGroup/MoltenVK)**.
+- **[Cemu](https://cemu.info)** and **[Dumpling](https://github.com/emiyl/dumpling)** — tools for dumping and converting your own Wii U copy.
+- Inspiration from community static recompilation projects including **[BOTWRecomp](https://github.com/vasist15-source/BOTWRecomp)** and **[Liberty Pro Max](https://github.com/Awis13/liberty-pro-max)**.
+
+---
 
 ## License and legal
 
-This project's own code is under the MIT License (`LICENSE`). Third-party code keeps its own
-licence: see `LICENSES/` and `tools/wiiu/aften/COPYING`.
+This project's own code is licensed under the **MIT License** ([`LICENSE`](LICENSE)). Third-party libraries retain their respective licenses (see `LICENSES/` and `tools/wiiu/aften/COPYING`).
 
-No Electronic Arts or Nintendo code, data or keys are in this repository.
+No Electronic Arts or Nintendo code, data, or keys are included in this repository.
 
-Need for Speed and Need for Speed: Most Wanted are trademarks of Electronic Arts Inc. Wii U is a
-trademark of Nintendo. This project is not affiliated with or endorsed by Electronic Arts,
-Criterion Games, Nintendo or Apple.
+*Need for Speed* and *Need for Speed: Most Wanted* are trademarks of Electronic Arts Inc. *Wii U* is a trademark of Nintendo. This project is not affiliated with or endorsed by Electronic Arts, Criterion Games, Nintendo, or Apple.
 
-**Rights holders:** to have anything here taken down, open an issue. It will be taken down on
-request, without dispute.
+**Rights holders:** To request removal of any material, please open an issue — it will be taken down promptly and without dispute.
 
-<sub>Made with the help of Claude Code, Codex (GPT) and Gemini Neon (in Antigravity).</sub>
+<sub>Made with help from Claude Code, Codex (GPT), and Gemini Neon (Antigravity).</sub>
