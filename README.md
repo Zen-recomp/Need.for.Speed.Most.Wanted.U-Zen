@@ -18,6 +18,9 @@
   <img src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-black?logo=apple" alt="macOS Apple Silicon">
   <img src="https://img.shields.io/badge/renderer-Metal%20%2B%20MetalFX-blue" alt="Metal + MetalFX">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
+  <a href="https://buymeacoffee.com/zenrecomp">
+    <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee">
+  </a>
 </p>
 
 **Need.for.Speed.Most.Wanted.U-Zen** statically recompiles the Wii U game's PowerPC binary into native ARM64 C++ for Apple Silicon Macs — **no emulator, no Rosetta, no Wine, and no virtual machine**. Cafe OS services are reimplemented natively, graphics run through a built-in **Metal** renderer, and the entire open world runs at a **native 60 fps** with a dedicated SwiftUI launcher.
