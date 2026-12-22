@@ -58,7 +58,8 @@ OLD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo none)"
 quick_ok() {
   case "$1" in
     mac/launcher/NFSLauncher.swift|mac/launcher/ZenLogo.png|mac/launcher/AppIcon.icns|mac/launcher/AppIcon_1024.png) ;;
-    mac/run_wiiu.sh|mac/update.sh|quick-install.sh|README.md|LICENSE|*.md|docs/*|.github/*|tools/installer/*) ;;
+    mac/run_wiiu.sh|mac/update.sh|quick-install.sh|README.md|LICENSE|LICENSES/*|*.md|docs/*|.github/*|tools/installer/*) ;;
+    .recomp.json|.gitignore|.gitattributes|Install.command|tools/release/*) ;;
     *) return 1 ;;
   esac
 }

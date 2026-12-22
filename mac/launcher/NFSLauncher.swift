@@ -1202,17 +1202,28 @@ final class LauncherModel: ObservableObject {
         return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Files that change nothing for a player (docs, notes, the installer, the updater itself, which is always taken
+    /// from GitHub): a release that only touches these is not offered as an update.
+    nonisolated static let updatePaths = [".", ":(exclude)*.md", ":(exclude)LICENSE", ":(exclude)LICENSES",
+                                          ":(exclude)docs", ":(exclude).github", ":(exclude).gitignore",
+                                          ":(exclude).gitattributes", ":(exclude).recomp.json", ":(exclude)tools/installer",
+                                          ":(exclude)tools/release", ":(exclude)quick-install.sh",
+                                          ":(exclude)Install.command", ":(exclude)mac/update.sh"]
+
     func checkForUpdate() {
         guard let root = repoRoot,
               FileManager.default.fileExists(atPath: root.appendingPathComponent(".git").path) else { return }
         Task.detached(priority: .utility) {
             guard LauncherModel.git(root, ["fetch", "-q", "origin", "main"], timeout: 45) != nil,
                   let countText = LauncherModel.git(root, ["rev-list", "--count", "HEAD..FETCH_HEAD"]),
-                  let count = Int(countText), count > 0 else { return }
+                  let count = Int(countText), count > 0,
+                  let changed = LauncherModel.git(root, ["diff", "--name-only", "HEAD", "FETCH_HEAD", "--"]
+                                                      + LauncherModel.updatePaths), !changed.isEmpty else { return }
             let subject = LauncherModel.git(root, ["log", "-1", "--format=%s", "FETCH_HEAD"]) ?? ""
             let notes = LauncherModel.git(root, ["show", "FETCH_HEAD:WHATS_NEW.md"])
                 ?? (LauncherModel.git(root, ["log", "--format=\u{2022} %s", "HEAD..FETCH_HEAD"]) ?? "")
-            let newest = LauncherModel.git(root, ["rev-parse", "FETCH_HEAD"]) ?? ""
+            let newest = LauncherModel.git(root, ["log", "-1", "--format=%H", "FETCH_HEAD", "--"]
+                                           + LauncherModel.updatePaths) ?? ""
             let seenKey = "whatsNewSeen"
             let firstTime = UserDefaults.standard.string(forKey: seenKey) != newest
             await MainActor.run {
@@ -1842,7 +1853,26 @@ struct ContentView: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
+        .overlay(alignment: .bottomTrailing) { coffeeLink }
         .background(LinearGradient(colors: [accentOrange, coverRedDark], startPoint: .topLeading, endPoint: .bottomTrailing))
+    }
+
+    /// A small, quiet link in the header's bottom right corner (never a pop-up or a badge).
+    private var coffeeLink: some View {
+        Link(destination: URL(string: "https://buymeacoffee.com/zenrecomp")!) {
+            HStack(spacing: 4) {
+                Image(systemName: "cup.and.saucer.fill")
+                Text("Buy me a coffee")
+            }
+            .font(.caption2)
+            .foregroundStyle(.white.opacity(0.6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .help("Opens buymeacoffee.com/zenrecomp in your browser")
+        .padding(.trailing, 12)
+        .padding(.bottom, 6)
     }
 
     /// A binding to one Advanced graphics option: changing it re-checks which preset (or Custom) the options match.
