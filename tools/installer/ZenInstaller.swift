@@ -41,6 +41,14 @@ enum Phase: Equatable {
     case idle, running, failed(String), done
 }
 
+/// The engine's folder and program names, as the build window and "Copy log" show them.
+enum BuildNames {
+    static let shownAs = [("ttt2", "nfs"), ("tekken", "engine")]
+    static func shown(_ line: String) -> String {
+        shownAs.reduce(line) { $0.replacingOccurrences(of: $1.0, with: $1.1, options: .caseInsensitive) }
+    }
+}
+
 final class InstallerModel: ObservableObject {
     @Published var repoRoot: URL?
     @Published var isAppleSilicon = false
@@ -248,6 +256,7 @@ final class InstallerModel: ObservableObject {
         }
     }
 
+    /// The window shows this game's names; the log file keeps the build's real paths.
     private func append(_ text: String) {
         logFile?.write(Data(text.utf8))
         let joined = partial + text.replacingOccurrences(of: "\r", with: "\n")
@@ -255,7 +264,7 @@ final class InstallerModel: ObservableObject {
         partial = lines.removeLast()
         for line in lines {
             if line.hasPrefix("== "), let s = Stage.from(heading: String(line.dropFirst(3))) { stage = s }
-            log.append(line)
+            log.append(BuildNames.shown(line))
         }
         if log.count > 4000 { log.removeFirst(log.count - 3000) }
     }

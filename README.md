@@ -178,7 +178,7 @@ or convert it to `.wua` in Cemu as above.
 | What | Where |
 |---|---|
 | The app | `~/Applications/NFS Most Wanted.app` (or where you put it), bundling its required runtime libraries |
-| Project folder | `~/Need.for.Speed.Most.Wanted.U-Zen` — holds your saves (`game_wiiu/save`), settings, and compiled game binary (`tools/wiiu/tekken/build-mac/ttt2`) |
+| Project folder | `~/Need.for.Speed.Most.Wanted.U-Zen` — holds your saves (`game_wiiu/save`), settings, and the compiled game (inside `tools/wiiu`) |
 | Your game file | The `.wua` or decrypted folder you selected (read by the game on launch) |
 
 **Temporary build files** (automatically cleaned up by Zen Installer when the build finishes, ~750 MB):
@@ -227,7 +227,7 @@ mac/run_wiiu.sh                              # or play straight from the Termina
 ```
 
 `setup_wiiu.sh` skips steps already done, so running it again is quick. Everything made from your
-game (`game_wiiu/`, `tools/wiiu/tekken/`) is git-ignored: never commit it. `mac/cleanup_build.sh --all`
+game (`game_wiiu/` and the build folder in `tools/wiiu/`) is git-ignored: never commit it. `mac/cleanup_build.sh --all`
 removes the build files and tools afterwards (then play from the app, which carries its own libraries).
 
 ---
@@ -251,7 +251,7 @@ This project distributes **only** original runtime code, launcher, installer, an
 | Game files: `.wua`, `.wud`, `.wux`, NUS files, extracted folders, `Hawaii.rpx`, title keys, `keys.txt` | Copyrighted game files and console keys |
 | Extracted assets: models, textures, audio, video, text | Copyrighted game data |
 | **Generated C++** (`game_wiiu/gen/`) | Mechanical translation of copyrighted game code |
-| **Compiled binaries** (`ttt2`, built `NFS Most Wanted.app`) | Compiled game code |
+| **Compiled binaries** (the built `NFS Most Wanted.app`) | Compiled game code |
 | Shader/pipeline caches, saves, memory dumps, GPU captures, or logs containing game memory | Game data |
 
 If you find game content in this repository or a fork, please open an issue (without attaching the content) so it can be removed immediately.
