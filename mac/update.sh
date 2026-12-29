@@ -47,13 +47,23 @@ say "Waiting for the game to close"
 for _ in $(seq 1 60); do pgrep -f "NFS Most Wanted.app/Contents/MacOS/ttt2" >/dev/null || pgrep -x ttt2 >/dev/null || break; sleep 1; done
 pgrep -x ttt2 >/dev/null && die "the game is still running: quit it, then press Update again"
 
-GAME="$(tr -d '\r\n' < "$GW/game_path.txt" 2>/dev/null || true)"
-[ -n "$GAME" ] && [ -e "$GAME" ] || die "your game file was not found (game_wiiu/game_path.txt: '${GAME:-empty}'). Put it back, or run the Zen Installer again."
-
 say "Checking what changed"
-git -C "$ROOT" fetch -q origin main || die "could not download the update (internet connection?)"
-OLD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo none)"
+REPO="${NFS_REPO_URL:-https://github.com/Zen-recomp/Need.for.Speed.Most.Wanted.U-Zen.git}"
+UNFINISHED="$GW/update_unfinished"  # there from the download until the new app is in place
+# A folder from the ZIP has no .git: the files themselves are compared, and with this update it gets one.
+ZIP=0; G=(git -C "$ROOT")
+if [ ! -e "$ROOT/.git" ]; then
+  ZIP=1; NEWGIT="$GW/update_new.git"; rm -rf "$NEWGIT"
+  G=(git --git-dir="$NEWGIT" --work-tree="$ROOT" -c core.fileMode=false -c core.autocrlf=false)
+  "${G[@]}" init -q
+  "${G[@]}" remote add origin "$REPO"
+fi
+if [ "$ZIP" = 1 ]; then "${G[@]}" fetch -q --depth 1 origin main; else "${G[@]}" fetch -q origin main; fi \
+  || die "could not download the update (internet connection?)"
+if [ "$ZIP" = 1 ]; then "${G[@]}" read-tree FETCH_HEAD; OLD=zip; else OLD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo none)"; fi
 [ -n "$APP" ] || APP="$HOME/Applications/NFS Most Wanted.app"
+[ ! "$APP/Contents/MacOS/ttt2" -nt "$UNFINISHED" ] || rm -f "$UNFINISHED"  # the installer built the app since then
+[ ! -f "$UNFINISHED" ] || OLD="$(cat "$UNFINISHED")"  # the last update stopped: compare with what the app was built from
 # Files whose change never needs the game rebuilt (the runtime pin tools/wiiu/runtime_commit.txt is not one of them).
 quick_ok() {
   case "$1" in
@@ -65,11 +75,16 @@ quick_ok() {
 }
 MODE=full
 # (Any commit this copy has, also one GitHub's history no longer holds after a rewrite: the diff is still exact.)
-if [ "$OLD" != none ] && git -C "$ROOT" cat-file -e "$OLD^{commit}" 2>/dev/null \
+changed() { if [ "$OLD" = zip ]; then ( cd "$ROOT" && "${G[@]}" diff --name-only ); else "${G[@]}" diff --name-only "$OLD" FETCH_HEAD; fi; }
+if { { [ "$OLD" = zip ] && [ "$ZIP" = 1 ] && [ ! -f "$UNFINISHED" ]; } || "${G[@]}" cat-file -e "$OLD^{commit}" 2>/dev/null; } \
    && [ -x "$APP/Contents/MacOS/ttt2" ] && [ -f "$APP/Contents/MacOS/NFSLauncher" ] && command -v swiftc >/dev/null; then
   MODE=quick
   while IFS= read -r f; do [ -z "$f" ] || quick_ok "$f" || { MODE=full; echo "Needs a full build: $f changed"; break; }; done \
-    < <(git -C "$ROOT" diff --name-only "$OLD" FETCH_HEAD)
+    < <(changed)
+fi
+GAME="$(tr -d '\r\n' < "$GW/game_path.txt" 2>/dev/null || true)"
+if [ "$MODE" = full ]; then
+  [ -n "$GAME" ] && [ -e "$GAME" ] || die "your game file was not found (game_wiiu/game_path.txt: '${GAME:-empty}'). Put it back, or run the Zen Installer again."
 fi
 if [ "$MODE" = quick ]; then STEPS=3; echo "Quick update: the game itself is unchanged, only the launcher is rebuilt."
 else echo "Full update: the game is rebuilt from your copy (20-40 minutes)."; fi
@@ -88,6 +103,12 @@ else
 fi
 
 step "Installing the newest release"
+printf '%s\n' "$OLD" > "$UNFINISHED"
+if [ "$ZIP" = 1 ]; then
+  "${G[@]}" reset -q --hard FETCH_HEAD
+  mv "$NEWGIT" "$ROOT/.git"; rm -rf "$GW/update.git"  # (update.git: the launcher's, for looking)
+  git -C "$ROOT" config --unset core.worktree 2>/dev/null || true  # the folder may be moved later
+fi
 git -C "$ROOT" checkout -q -B main FETCH_HEAD
 git -C "$ROOT" branch -q -u origin/main main 2>/dev/null || true
 git -C "$ROOT" reset -q --hard FETCH_HEAD
@@ -106,7 +127,7 @@ if [ "$MODE" = quick ]; then
     xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
     codesign --force --sign - "$APP" >> "$BUILD_LOG" 2>&1 || true
     touch "$APP"
-    rm -rf "$T"
+    rm -rf "$T" "$UNFINISHED"
     say "Update finished: $(git -C "$ROOT" log --oneline -1)"
     open "$APP" 2>/dev/null || true
     echo "You can close this window."
@@ -125,6 +146,7 @@ bash "$ROOT/mac/setup_wiiu.sh" "$GAME" 2>&1 | progress || die "the build stopped
 
 step "Making the app"
 bash "$ROOT/mac/launcher/build.sh" "$APP" >> "$BUILD_LOG" 2>&1 || die "making the app failed: see game_wiiu/logs/update_build.log"
+rm -f "$UNFINISHED"
 
 step "Freeing the build files"
 NFS_APP="$APP" bash "$ROOT/mac/cleanup_build.sh" --all 2>&1 | grep -E "^(Freed|Removed)" || true

@@ -111,8 +111,8 @@ see [Getting your game file](#getting-your-game-file).
 3. When it says Done, click **Open Game**. **NFS Most Wanted** is now in `~/Applications`
    (or the folder you chose). Pick your settings in the launcher and click **Play**.
 
-Keep the downloaded folder where it is: the app runs the game from it. To update, run the same line
-again.
+Keep the downloaded folder where it is: the app runs the game from it. To update, click
+**Check for updates** in the launcher or run the same line again.
 
 If the build stops, the installer shows why; the whole log is in `~/Library/Logs/Zen Installer.log`.
 Please attach it when you open an issue.
@@ -200,7 +200,7 @@ To clean manually: run `mac/cleanup_build.sh --all` (or omit `--all` to remove b
 
 ## Updating
 
-Use the **Update** button in the launcher or re-run the install command from [Quick start](#quick-start) to update in place while keeping your saves and controls.
+Use **Check for updates** in the launcher or re-run the install command from [Quick start](#quick-start) to update in place while keeping your saves and controls.
 
 <details><summary>Clean reinstall (keeping your save)</summary>
 

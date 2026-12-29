@@ -1065,8 +1065,8 @@ final class LauncherModel: ObservableObject {
     /// "What's new" for the waiting update: WHATS_NEW.md from GitHub (written for every release), else the commit titles.
     @Published var updateNotes: String = ""
     @Published var showWhatsNew = false
-    @Published var updateCount = 0
     @Published var confirmUpdate = false
+    @Published var isCheckingForUpdate = false
 
     private var isLoading = false
     private var keyMonitor: Any?
@@ -1210,27 +1210,64 @@ final class LauncherModel: ObservableObject {
                                           ":(exclude)tools/release", ":(exclude)quick-install.sh",
                                           ":(exclude)Install.command", ":(exclude)mac/update.sh"]
 
-    func checkForUpdate() {
-        guard let root = repoRoot,
-              FileManager.default.fileExists(atPath: root.appendingPathComponent(".git").path) else { return }
+    nonisolated static let updateURL = ProcessInfo.processInfo.environment["NFS_REPO_URL"]
+        ?? "https://github.com/Zen-recomp/Need.for.Speed.Most.Wanted.U-Zen.git"
+
+    /// RecompLauncher keeps the app inside the project folder and brings new versions itself.
+    var isManaged: Bool {
+        if ProcessInfo.processInfo.environment["RECOMPLAUNCHER"] == "1" { return true }
+        guard let root = repoRoot else { return false }
+        return Bundle.main.bundleURL.deletingLastPathComponent().resolvingSymlinksInPath().path == root.resolvingSymlinksInPath().path
+    }
+
+    enum UpdateAnswer { case failed, current, newer }
+
+    /// Gets the newest version into FETCH_HEAD and compares. `git` = the git options for this folder.
+    nonisolated static func compare(_ root: URL) -> (answer: UpdateAnswer, git: [String]) {
+        // An update that stopped halfway: the files are new already, the app is not.
+        func date(_ url: URL) -> Date? { (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date }
+        let started = date(root.appendingPathComponent("game_wiiu/update_unfinished"))
+        let built = date(Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/ttt2"))
+        let unfinished = started.map { $0 > (built ?? .distantPast) } ?? false
+        if FileManager.default.fileExists(atPath: root.appendingPathComponent(".git").path) {
+            guard git(root, ["fetch", "-q", "origin", "main"], timeout: 45) != nil,
+                  let countText = git(root, ["rev-list", "--count", "HEAD..FETCH_HEAD"]), let count = Int(countText),
+                  let changed = git(root, ["diff", "--name-only", "HEAD", "FETCH_HEAD", "--"] + updatePaths) else { return (.failed, []) }
+            return (unfinished || (count > 0 && !changed.isEmpty) ? .newer : .current, [])
+        }
+        // From the ZIP: there is no git folder, so the files themselves are compared with the newest ones.
+        let options = ["--git-dir=" + root.appendingPathComponent("game_wiiu/update.git").path, "--work-tree=" + root.path,
+                       "-c", "core.fileMode=false", "-c", "core.autocrlf=false"]
+        guard git(root, options + ["init", "-q"]) != nil,
+              git(root, options + ["fetch", "-q", "--depth", "1", updateURL, "main"], timeout: 60) != nil,
+              git(root, options + ["read-tree", "FETCH_HEAD"]) != nil,
+              let changed = git(root, options + ["diff", "--name-only", "--"] + updatePaths) else { return (.failed, options) }
+        return (unfinished || !changed.isEmpty ? .newer : .current, options)
+    }
+
+    func checkForUpdate(asked: Bool = false) {
+        guard let root = repoRoot, !isManaged, !isCheckingForUpdate else { return }
+        isCheckingForUpdate = true
         Task.detached(priority: .utility) {
-            guard LauncherModel.git(root, ["fetch", "-q", "origin", "main"], timeout: 45) != nil,
-                  let countText = LauncherModel.git(root, ["rev-list", "--count", "HEAD..FETCH_HEAD"]),
-                  let count = Int(countText), count > 0,
-                  let changed = LauncherModel.git(root, ["diff", "--name-only", "HEAD", "FETCH_HEAD", "--"]
-                                                      + LauncherModel.updatePaths), !changed.isEmpty else { return }
-            let subject = LauncherModel.git(root, ["log", "-1", "--format=%s", "FETCH_HEAD"]) ?? ""
-            let notes = LauncherModel.git(root, ["show", "FETCH_HEAD:WHATS_NEW.md"])
-                ?? (LauncherModel.git(root, ["log", "--format=\u{2022} %s", "HEAD..FETCH_HEAD"]) ?? "")
-            let newest = LauncherModel.git(root, ["log", "-1", "--format=%H", "FETCH_HEAD", "--"]
+            let (answer, options) = LauncherModel.compare(root)
+            guard answer == .newer else {
+                await MainActor.run {
+                    self.isCheckingForUpdate = false
+                    if asked { self.statusNote = answer == .current ? "You have the newest version" : "GitHub could not be reached" }
+                }
+                return
+            }
+            let subject = LauncherModel.git(root, options + ["log", "-1", "--format=%s", "FETCH_HEAD"]) ?? ""
+            let notes = LauncherModel.git(root, options + ["show", "FETCH_HEAD:WHATS_NEW.md"]) ?? ""
+            let newest = LauncherModel.git(root, options + ["log", "-1", "--format=%H", "FETCH_HEAD", "--"]
                                            + LauncherModel.updatePaths) ?? ""
             let seenKey = "whatsNewSeen"
             let firstTime = UserDefaults.standard.string(forKey: seenKey) != newest
             await MainActor.run {
-                self.updateCount = count
+                self.isCheckingForUpdate = false
                 self.updateSummary = WhatsNew.title(notes) ?? subject
                 self.updateNotes = notes
-                if firstTime && !newest.isEmpty {
+                if asked || (firstTime && !newest.isEmpty) {
                     UserDefaults.standard.set(newest, forKey: seenKey)
                     self.showWhatsNew = true
                 }
@@ -1248,8 +1285,10 @@ final class LauncherModel: ObservableObject {
         let quote: (String) -> String = { "'" + $0.replacingOccurrences(of: "'", with: "'\\''") + "'" }
         // The newest mac/update.sh from GitHub (so a fix to the updater reaches everyone), else the local copy.
         let r = quote(root.path)
-        let script = "#!/bin/bash\nclear\nU=\"${TMPDIR:-/tmp}/nfs-update.sh\"\n"
-            + "git -C " + r + " fetch -q origin main && git -C " + r + " show FETCH_HEAD:mac/update.sh > \"$U\" "
+        let fromZip = !FileManager.default.fileExists(atPath: root.appendingPathComponent(".git").path)
+        let git = "git -C " + r + (fromZip ? " --git-dir=" + quote(root.appendingPathComponent("game_wiiu/update.git").path) : "")
+        let script = "#!/bin/bash\nclear\nexport NFS_REPO_URL=" + quote(Self.updateURL) + "\nU=\"${TMPDIR:-/tmp}/nfs-update.sh\"\n"
+            + git + " fetch -q " + (fromZip ? "--depth 1 " + quote(Self.updateURL) : "origin") + " main && " + git + " show FETCH_HEAD:mac/update.sh > \"$U\" "
             + "|| cp " + quote(root.appendingPathComponent("mac/update.sh").path) + " \"$U\"\n"
             + "ZEN_ROOT=" + r + " bash \"$U\" " + quote(Bundle.main.bundleURL.path) + "\n"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("NFS Most Wanted Update.command")
@@ -1740,6 +1779,25 @@ struct ContentView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { shot("whatsnew.png"); NSApp.terminate(nil) }
             return
         }
+        // NFS_LAUNCHER_SNAPSHOT_UPDATE=1: looks for a new version, with pictures; =2 also starts the update.
+        if let step = ProcessInfo.processInfo.environment["NFS_LAUNCHER_SNAPSHOT_UPDATE"] {
+            Task { @MainActor in
+                func pause(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000)) }
+                await pause(1)
+                shot("update_1.png")
+                for _ in 0..<60 where model.isCheckingForUpdate { await pause(1) }
+                if model.updateSummary == nil { model.checkForUpdate(asked: true) }
+                for _ in 0..<60 where model.isCheckingForUpdate { await pause(1) }
+                await pause(1.5)
+                shot("update_2.png")
+                model.showWhatsNew = false
+                await pause(1)
+                shot("update_3.png")
+                print(model.updateSummary.map { "New version: " + $0 } ?? model.statusNote)
+                if step == "2", model.updateSummary != nil { model.startUpdate() } else { exit(0) }
+            }
+            return
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
             NSApp.windows.first(where: { $0.isVisible })?.setContentSize(NSSize(width: 600, height: 820))
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
@@ -2198,6 +2256,21 @@ struct ContentView: View {
     }
 
     private var footerBar: some View {
+        VStack(spacing: 10) {
+            footerButtons
+            if !model.isManaged {
+                Button(model.updateSummary != nil ? "Update now" : model.isCheckingForUpdate ? "Checking\u{2026}" : "Check for updates") {
+                    if model.updateSummary != nil { model.showWhatsNew = true } else { model.checkForUpdate(asked: true) }
+                }
+                .buttonStyle(.link)
+                .disabled(model.isRunning || model.isPreparing || model.isCheckingForUpdate)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+    }
+
+    private var footerButtons: some View {
         HStack {
             Button {
                 model.restoreRecommended()
@@ -2237,8 +2310,6 @@ struct ContentView: View {
             .keyboardShortcut(.defaultAction)
             .disabled(model.isRunning || model.isPreparing)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
     }
 
     private var missingRepoView: some View {
