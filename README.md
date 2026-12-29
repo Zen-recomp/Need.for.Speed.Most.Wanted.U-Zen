@@ -23,6 +23,10 @@
   </a>
 </p>
 
+<p align="center">
+  <a href="https://recomplauncher.com/game/need-for-speed-most-wanted-u-zen"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+</p>
+
 **Need.for.Speed.Most.Wanted.U-Zen** statically recompiles the Wii U game's PowerPC binary into native ARM64 C++ for Apple Silicon Macs — **no emulator, no Rosetta, no Wine, and no virtual machine**. Cafe OS services are reimplemented natively, graphics run through a built-in **Metal** renderer, and the entire open world runs at a **native 60 fps** with a dedicated SwiftUI launcher.
 
 > [!IMPORTANT]
@@ -83,6 +87,11 @@ see [Getting your game file](#getting-your-game-file).
    ```sh
    curl -fsSL https://raw.githubusercontent.com/Zen-recomp/Need.for.Speed.Most.Wanted.U-Zen/main/quick-install.sh | bash -s -- ~/Downloads/nfsmwu.wua
    ```
+
+   <details><summary>With RecompLauncher</summary>
+
+   Pick your `.wua` in [RecompLauncher](https://recomplauncher.com/game/need-for-speed-most-wanted-u-zen). It builds the game on your Mac, starts it and brings new versions.
+   </details>
 
    <details><summary>Without Terminal</summary>
 
