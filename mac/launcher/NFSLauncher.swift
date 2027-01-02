@@ -2229,6 +2229,11 @@ struct ContentView: View {
                     }
                     Button("Reset keys") { model.resetKeys() }
                 }
+
+                // Outside the groups: there is no menu in the game to find it in.
+                Text("Quit the game: hold View / Share and Menu / Options for 2 seconds, or press Cmd+Q.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             } header: {
                 Text("Controls")
             }
